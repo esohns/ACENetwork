@@ -215,8 +215,8 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
 
 
       std::string filename_string =
-        Common_OS_Tools::environment (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_DEFAULT_LIBREOFFICE_ENV_UNO_HOME));
-      filename_string += ACE_DIRECTORY_SEPARATOR_STR;
+        Common_OS_Tools::environment (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_DEFAULT_LIBREOFFICE_ENV_UNO_PATH));
+      filename_string += ACE_DIRECTORY_SEPARATOR_STR_A;
       filename_string +=
         ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_DEFAULT_LIBREOFFICE_FILE_UNO_INI);
       filename = ::rtl::OUString::createFromAscii (filename_string.c_str ());
