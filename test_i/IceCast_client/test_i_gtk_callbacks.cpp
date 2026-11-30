@@ -2812,64 +2812,25 @@ drawingarea_query_tooltip_cb (GtkWidget*  widget_in,
   Test_I_IceCastClient_StreamConfiguration_2_t::ITERATOR_T modulehandler_configuration_iterator =
     data_p->configuration->streamConfiguration_2.find (ACE_TEXT_ALWAYS_CHAR (""));
   ACE_ASSERT (modulehandler_configuration_iterator != data_p->configuration->streamConfiguration_2.end ());
+  Common_Math_FFT_SampleIterator_T<float> sample_iterator =
+    data_p->fft->Iterator ();
 
   enum Stream_Visualization_SpectrumAnalyzer_2DMode mode =
-    STREAM_VISUALIZATION_SPECTRUMANALYZER_2DMODE_INVALID;
-  unsigned int sample_size = 0; // bytes
-  bool is_signed_format = true;
-  bool is_float_format = false;
-  unsigned int channels = 0;
-
-  mode =
     (*modulehandler_configuration_iterator).second.second->spectrumAnalyzerConfiguration->mode;
-#if defined (FFMPEG_SUPPORT)
-  sample_size =
-    av_get_bytes_per_sample ((*modulehandler_configuration_iterator).second.second->outputFormat.audio.format);
-  // *NOTE*: "...If the audio contains 8 bits per sample, the audio samples
-  //         are unsigned values. (Each audio sample has the range 0255.)
-  //         If the audio contains 16 bits per sample or higher, the audio
-  //         samples are signed values. ..."
-  is_signed_format = !(sample_size == 1);
-  is_float_format =
-    Stream_MediaFramework_Tools::isFloat ((*modulehandler_configuration_iterator).second.second->outputFormat.audio.format);
-  channels =
-    (*modulehandler_configuration_iterator).second.second->outputFormat.audio.channels;
-#else
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-  struct tWAVEFORMATEX* waveformatex_p =
-    reinterpret_cast<struct tWAVEFORMATEX*> ((*modulehandler_configuration_iterator).second.second->outputFormat.pbFormat);
-  ACE_ASSERT (waveformatex_p);
-  sample_size = waveformatex_p->wBitsPerSample / 8;
-  channels = waveformatex_p->nChannels;
-  // *NOTE*: "...If the audio contains 8 bits per sample, the audio samples
-  //         are unsigned values. (Each audio sample has the range 0255.)
-  //         If the audio contains 16 bits per sample or higher, the audio
-  //         samples are signed values. ..."
-  is_signed_format = !(sample_size == 1);
-  is_float_format = Stream_MediaFramework_DirectSound_Tools::isFloat (*waveformatex_p);
-#else
-  sample_size =
-    (snd_pcm_format_width ((*modulehandler_configuration_iterator).second.second->outputFormat.format) / 8);
-  is_signed_format =
-    snd_pcm_format_signed ((*modulehandler_configuration_iterator).second.second->outputFormat.format);
-  is_float_format =
-    snd_pcm_format_float ((*modulehandler_configuration_iterator).second.second->outputFormat.format);
-  channels =
-    (*modulehandler_configuration_iterator).second.second->outputFormat.channels;
-#endif // ACE_WIN32 || ACE_WIN64
-#endif // FFMPEG_SUPPORT
+  unsigned int channels =
+    sample_iterator.dataSampleSize_ / sample_iterator.soundSampleSize_;
 
   GtkAllocation allocation;
   gtk_widget_get_allocation (widget_in,
                              &allocation);
   double half_height = allocation.height / 2.0;
   uint64_t maximum_value =
-    (is_float_format ? 1 : Common_Tools::max<uint64_t> (sample_size,
-                                                        is_signed_format));
+    (sample_iterator.isFloatingPointFormat_ ? 1 : Common_Tools::max<uint64_t> (sample_iterator.soundSampleSize_,
+                                                                               sample_iterator.isSignedSampleFormat_));
   std::ostringstream converter;
-  if (is_float_format)
+  if (sample_iterator.isFloatingPointFormat_)
     converter << static_cast<float> (((half_height - y_in) * static_cast<int64_t> (maximum_value)) / half_height);
-  else if (is_signed_format)
+  else if (sample_iterator.isSignedSampleFormat_)
     converter << static_cast<int64_t> (((half_height - y_in) * static_cast<int64_t> (maximum_value)) / half_height);
   else
     converter << (static_cast<uint64_t> (allocation.height - y_in) * maximum_value) / static_cast<uint64_t> (allocation.height);
