@@ -58,22 +58,22 @@ typedef Test_I_WebTV_ChannelSegmentURLs_t::const_iterator Test_I_WebTV_ChannelSe
 struct Test_I_WebTV_ChannelSegment
 {
   Test_I_WebTV_ChannelSegment ()
-   : start ()
-   , end ()
-   , length (0)
+   : start (ACE_Time_Value::zero)
+   , end (ACE_Time_Value::zero)
+   , length (0.0f)
    , URLs ()
   {}
 
   ACE_Time_Value                    start;
   ACE_Time_Value                    end;
-  unsigned int                      length; // s
+  float                             length; // s
   Test_I_WebTV_ChannelSegmentURLs_t URLs;
 
   void clear ()
   {
     start = ACE_Time_Value::zero;
     end = ACE_Time_Value::zero;
-    length = 0;
+    length = 0.0f;
     URLs.clear ();
   }
 };

@@ -223,11 +223,18 @@ Test_I_EventHandler::notify (Stream_SessionId_t sessionId_in,
         break;
       } // end IF
     } // end FOR
-    // *WARNING*: lengths might not be uniform
+    // *TODO*: lengths might not be uniform
     (*channel_iterator).second.videoSegment.length = (*iterator).Length;
+    if ((*channel_iterator).second.videoSegment.start != ACE_Time_Value::zero)
+    {
+      (*channel_iterator).second.videoSegment.end =
+        (*channel_iterator).second.videoSegment.start;
+      (*channel_iterator).second.videoSegment.end +=
+        static_cast<time_t> ((*channel_iterator).second.videoSegment.length);
+    } // end IF
     (*channel_iterator).second.videoSegment.URLs.push_back ((*iterator).URL);
   } // end FOR
-  // *WARNING*: lengths might not be uniform
+  // *TODO*: lengths might not be uniform
   (*channel_iterator).second.videoSegment.length *=
     data_r.M3UPlaylist->ext_inf_elements.size ();
 
@@ -240,7 +247,7 @@ Test_I_EventHandler::notify (Stream_SessionId_t sessionId_in,
          ++iterator_2)
     {
       if (!ACE_OS::strcmp ((*iterator_2).first.c_str (),
-                            ACE_TEXT_ALWAYS_CHAR (TEST_I_M3U_EXTINFO_RESOLUTION_KEY_STRING)))
+                           ACE_TEXT_ALWAYS_CHAR (TEST_I_M3U_EXTINFO_RESOLUTION_KEY_STRING)))
       {
         std::string regex_string =
           ACE_TEXT_ALWAYS_CHAR ("^([[:digit:]]+)(?:[[:space:]xX]+)([[:digit:]]+)$");
@@ -331,10 +338,10 @@ Test_I_EventHandler::notify (Stream_SessionId_t sessionId_in,
 
 #if defined (GTK_USE)
   guint event_source_id =
-      g_idle_add_full (G_PRIORITY_DEFAULT, // same as timeout !
-                       idle_load_channel_configuration_cb,
-                       CBData_,
-                       NULL);
+    g_idle_add_full (G_PRIORITY_DEFAULT, // same as timeout !
+                     idle_load_channel_configuration_cb,
+                     CBData_,
+                     NULL);
   if (unlikely (event_source_id == 0))
   {
     ACE_DEBUG ((LM_ERROR,
