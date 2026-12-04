@@ -4973,7 +4973,7 @@ Net_Common_Tools::initializeSSLContext (const std::string& certificate_in,
   std::string CA_certificates_file_string, CA_certificates_directory_string;
 
   ACE_SSL_Context* context_p =
-      (context_in ? context_in : ACE_SSL_Context::instance ());
+    (context_in ? context_in : ACE_SSL_Context::instance ());
   if (unlikely (!context_p))
   {
     ACE_DEBUG ((LM_ERROR,

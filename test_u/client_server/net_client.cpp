@@ -643,7 +643,7 @@ do_work (enum Client_TimeoutHandler::ActionModeType actionMode_in,
     Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
                                                       module_name,
                                                       false); // data
-  filename_string += ACE_DIRECTORY_SEPARATOR_STR_A;
+  filename_string += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   filename_string +=
     ACE_TEXT_ALWAYS_CHAR (NET_PROTOCOL_DEFAULT_SSL_TRUSTED_CAS_FILENAME_STRING);
 
