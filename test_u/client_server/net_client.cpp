@@ -237,6 +237,8 @@ do_processArguments (int argc_in,
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR ("..");
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  path += ACE_TEXT_ALWAYS_CHAR ("..");
+  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
   certificateFile_out = path;
   certificateFile_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
@@ -1103,6 +1105,8 @@ ACE_TMAIN (int argc_in,
   std::string path;
 #if defined (SSL_SUPPORT)
   path = configuration_path;
+  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  path += ACE_TEXT_ALWAYS_CHAR ("..");
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR ("..");
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;

@@ -236,6 +236,8 @@ do_processArguments (int argc_in,
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR ("..");
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  path += ACE_TEXT_ALWAYS_CHAR ("..");
+  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
   certificateFile_out = path;
   certificateFile_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
@@ -1162,6 +1164,8 @@ ACE_TMAIN (int argc_in,
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR ("..");
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  path += ACE_TEXT_ALWAYS_CHAR ("..");
+  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
   std::string certificate_file = path;
   certificate_file += ACE_DIRECTORY_SEPARATOR_CHAR_A;
@@ -1346,9 +1350,9 @@ ACE_TMAIN (int argc_in,
   configuration.GTKConfiguration.argv = argv_in;
   configuration.GTKConfiguration.CBData = &ui_cb_data;
   configuration.GTKConfiguration.eventHooks.finiHook =
-      idle_finalize_UI_cb;
+    idle_finalize_UI_cb;
   configuration.GTKConfiguration.eventHooks.initHook =
-      idle_initialize_server_UI_cb;
+    idle_initialize_server_UI_cb;
   configuration.GTKConfiguration.definition = &gtk_ui_definition;
 //  if (!gtk_rc_file.empty ())
 //    ui_cb_data.configuration->GTKConfiguration.RCFiles.push_back (gtk_rc_file);
