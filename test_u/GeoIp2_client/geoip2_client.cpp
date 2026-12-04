@@ -72,9 +72,6 @@ do_print_usage (const std::string& programName_in)
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
 
-  std::string configuration_path =
-    Common_File_Tools::getWorkingDirectory ();
-
   std::cout << ACE_TEXT_ALWAYS_CHAR ("usage: ")
             << programName_in
             << ACE_TEXT_ALWAYS_CHAR (" [OPTIONS]")
@@ -82,9 +79,14 @@ do_print_usage (const std::string& programName_in)
             << std::endl;
   std::cout << ACE_TEXT_ALWAYS_CHAR ("currently available options:")
             << std::endl;
-  std::string path = configuration_path;
+  const char* lib_root_p =
+    ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR (COMMON_ENVIRONMENT_DIRECTORY_ROOT_LIB));
+  ACE_ASSERT (lib_root_p);
+  std::string path = lib_root_p;
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  path += ACE_TEXT_ALWAYS_CHAR(COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
+  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_PARENT_SUBDIRECTORY);
+  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_DATABASES_SUBDIRECTORY);
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR (GEOIP2_CLIENT_DATABASE_FILE_NAME);
   std::cout << ACE_TEXT_ALWAYS_CHAR ("-f [PATH]   : maxmind .mmdb database file [")
@@ -120,13 +122,15 @@ do_process_arguments (int argc_in,
 {
   NETWORK_TRACE (ACE_TEXT ("::do_process_arguments"));
 
-  std::string configuration_path =
-    Common_File_Tools::getWorkingDirectory ();
-
   // initialize results
-  std::string path = configuration_path;
+  const char* lib_root_p =
+    ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR (COMMON_ENVIRONMENT_DIRECTORY_ROOT_LIB));
+  ACE_ASSERT (lib_root_p);
+  std::string path = lib_root_p;
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
+  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_PARENT_SUBDIRECTORY);
+  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_DATABASES_SUBDIRECTORY);
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR (GEOIP2_CLIENT_DATABASE_FILE_NAME);
   databaseFilePath_out = path;
@@ -312,7 +316,10 @@ do_work (const std::string& databaseFilePath_in,
     goto clean_up;
   } // end IF
   ACE_ASSERT (entry_data_s.type == MMDB_DATA_TYPE_DOUBLE);
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("latitude: ") << std::fixed << entry_data_s.double_value;
+  ACE_DEBUG ((LM_INFO,
+              ACE_TEXT ("latitude: %f"),
+              entry_data_s.double_value));
+  //std::cout << ACE_TEXT_ALWAYS_CHAR ("latitude: ") << std::fixed << entry_data_s.double_value;
   result =
     MMDB_get_value (&result_2.entry,
                     &entry_data_s,
@@ -332,7 +339,10 @@ do_work (const std::string& databaseFilePath_in,
     goto clean_up;
   } // end IF
   ACE_ASSERT (entry_data_s.type == MMDB_DATA_TYPE_DOUBLE);
-  std::cout << ACE_TEXT_ALWAYS_CHAR (", longitude: ") << std::fixed << entry_data_s.double_value << std::endl;
+  ACE_DEBUG ((LM_INFO,
+              ACE_TEXT (", longitude: %f\n"),
+              entry_data_s.double_value));
+  //std::cout << ACE_TEXT_ALWAYS_CHAR (", longitude: ") << std::fixed << entry_data_s.double_value << std::endl;
 
   result = MMDB_get_value (&result_2.entry,
                            &entry_data_s,
@@ -354,7 +364,10 @@ do_work (const std::string& databaseFilePath_in,
   } // end IF
   ACE_ASSERT (entry_data_s.type == MMDB_DATA_TYPE_UTF8_STRING);
   value_string.assign (entry_data_s.utf8_string, entry_data_s.data_size);
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("country: \"") << value_string << ACE_TEXT_ALWAYS_CHAR ("\"") << std::endl;
+  ACE_DEBUG ((LM_INFO,
+              ACE_TEXT ("country: %s\n"),
+              ACE_TEXT (value_string.c_str ())));
+  //std::cout << ACE_TEXT_ALWAYS_CHAR ("country: \"") << value_string << ACE_TEXT_ALWAYS_CHAR ("\"") << std::endl;
 
   result = MMDB_get_value (&result_2.entry,
                            &entry_data_s,
@@ -376,7 +389,10 @@ do_work (const std::string& databaseFilePath_in,
   } // end IF
   ACE_ASSERT (entry_data_s.type == MMDB_DATA_TYPE_UTF8_STRING);
   value_string.assign (entry_data_s.utf8_string, entry_data_s.data_size);
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("ISO code: \"") << value_string << ACE_TEXT_ALWAYS_CHAR ("\"") << std::endl;
+  ACE_DEBUG ((LM_INFO,
+              ACE_TEXT ("ISO code: %s\n"),
+              ACE_TEXT (value_string.c_str ())));
+  //std::cout << ACE_TEXT_ALWAYS_CHAR ("ISO code: \"") << value_string << ACE_TEXT_ALWAYS_CHAR ("\"") << std::endl;
 
   result = MMDB_get_value (&result_2.entry,
                            &entry_data_s,
@@ -398,7 +414,10 @@ do_work (const std::string& databaseFilePath_in,
   } // end IF
   ACE_ASSERT (entry_data_s.type == MMDB_DATA_TYPE_UTF8_STRING);
   value_string.assign (entry_data_s.utf8_string, entry_data_s.data_size);
-  std::cout << ACE_TEXT_ALWAYS_CHAR ("city: \"") << value_string << ACE_TEXT_ALWAYS_CHAR ("\"") << std::endl;
+  ACE_DEBUG ((LM_INFO,
+              ACE_TEXT ("city: %s\n"),
+              ACE_TEXT (value_string.c_str ())));
+  //std::cout << ACE_TEXT_ALWAYS_CHAR ("city: \"") << value_string << ACE_TEXT_ALWAYS_CHAR ("\"") << std::endl;
 
 clean_up:
   //if (entry_data_list_p)
@@ -409,53 +428,7 @@ clean_up:
               ACE_TEXT ("finished working...\n")));
 }
 
-void
-do_print_version (const std::string& programName_in)
-{
-  NETWORK_TRACE (ACE_TEXT ("::do_print_version"));
-
-  std::ostringstream converter;
-
-  // compiler version string...
-  converter << ACE::compiler_major_version ();
-  converter << ACE_TEXT (".");
-  converter << ACE::compiler_minor_version ();
-  converter << ACE_TEXT (".");
-  converter << ACE::compiler_beta_version ();
-
-  std::cout << programName_in
-            << ACE_TEXT (" compiled on ")
-            << ACE::compiler_name ()
-            << ACE_TEXT (" ")
-            << converter.str ()
-            << std::endl << std::endl;
-
-  std::cout << ACE_TEXT ("libraries: ")
-            << std::endl
-#if defined (HAVE_CONFIG_H)
-            << ACE_TEXT (ACENetwork_PACKAGE_NAME)
-            << ACE_TEXT (": ")
-            << ACE_TEXT (ACENetwork_PACKAGE_VERSION)
-            << std::endl
-#endif // HAVE_CONFIG_H
-  ;
-
-  converter.str ("");
-  // ACE version string...
-  converter << ACE::major_version ();
-  converter << ACE_TEXT (".");
-  converter << ACE::minor_version ();
-  converter << ACE_TEXT (".");
-  converter << ACE::beta_version ();
-
-  // *NOTE*: cannot use ACE_VERSION, as it doesn't contain the (potential) beta
-  // version number... Need this, as the library soname is compared to this
-  // string
-  std::cout << ACE_TEXT ("ACE: ")
-//             << ACE_VERSION
-            << converter.str ()
-            << std::endl;
-}
+COMMON_DEFINE_PRINTVERSION_FUNCTION (do_print_version, NETWORK_MAKE_VERSION_STRING_VARIABLE (programName_in, ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_VERSION_FULL), version_string), version_string)
 
 int
 ACE_TMAIN (int argc_in,
@@ -491,13 +464,15 @@ ACE_TMAIN (int argc_in,
   Common_Tools::initialize (false); // RNG ?
 #endif // ACE_WIN32 || ACE_WIN64
 
-  std::string configuration_path =
-    Common_File_Tools::getWorkingDirectory ();
-
   // step1a set defaults
-  std::string path = configuration_path;
+  const char* lib_root_p =
+    ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR (COMMON_ENVIRONMENT_DIRECTORY_ROOT_LIB));
+  ACE_ASSERT (lib_root_p);
+  std::string path = lib_root_p;
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
+  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_PARENT_SUBDIRECTORY);
+  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
+  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_DATABASES_SUBDIRECTORY);
   path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   path += ACE_TEXT_ALWAYS_CHAR (GEOIP2_CLIENT_DATABASE_FILE_NAME);
   std::string database_filepath_string = path;
@@ -566,7 +541,7 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid arguments, aborting\n")));
-    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0])));
+    do_print_usage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
     Common_Tools::finalize ();
     // *PORTABILITY*: on Windows, finalize ACE...
@@ -585,10 +560,9 @@ ACE_TMAIN (int argc_in,
 //#endif // GTK_USE
   std::string log_file_name;
   if (log_to_file)
-    log_file_name =
-      Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
-                                        ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0])));
-  if (unlikely (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0])), // program name
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+  if (unlikely (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
                                                log_file_name,                                     // log file name
                                                false,                                             // log to syslog ?
                                                false,                                             // trace messages ?
@@ -612,7 +586,7 @@ ACE_TMAIN (int argc_in,
   // step1f: handle specific program modes
   if (print_version_and_exit)
   {
-    do_print_version (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0])));
+    do_print_version (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
     Common_Log_Tools::finalize ();
     Common_Tools::finalize ();

@@ -148,7 +148,7 @@ elseif (WIN32)
                            ${ACE_LIB_PATH})
  create_target_launcher (${EXECUTABLE}
                          COMMAND ${COMMAND}
-                         ARGS "-f e:\\\\databases\\\\GeoLite2-City.mmdb -l -t"
+                         ARGS "-f E:\\\\databases\\\\GeoLite2-City.mmdb -l -t"
 #                        FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
                          WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}

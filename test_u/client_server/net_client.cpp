@@ -123,7 +123,9 @@ do_printUsage (const std::string& programName_in)
   std::cout.setf (std::ios::boolalpha);
 
   std::string configuration_path =
-    Common_File_Tools::getWorkingDirectory ();
+    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_U_SUBDIRECTORY),
+                                                      true);
 
   std::cout << ACE_TEXT_ALWAYS_CHAR ("usage: ")
             << programName_in
@@ -141,8 +143,6 @@ do_printUsage (const std::string& programName_in)
             << ACE_TEXT_ALWAYS_CHAR ("] {0 --> unlimited}")
             << std::endl;
   std::string path = configuration_path;
-  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
   std::string UI_file_path = path;
   UI_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   UI_file_path += ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_FILE);
@@ -222,7 +222,9 @@ do_processArguments (int argc_in,
   NETWORK_TRACE (ACE_TEXT ("::do_processArguments"));
 
   std::string configuration_path =
-    Common_File_Tools::getWorkingDirectory ();
+    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_U_SUBDIRECTORY),
+                                                      true);
 
   // initialize results
   alternatingMode_out = false;
@@ -244,24 +246,23 @@ do_processArguments (int argc_in,
   privateKeyFile_out += ACE_TEXT_ALWAYS_CHAR (TEST_U_PEM_PRIVATE_KEY_FILE);
 #endif // SSL_SUPPORT
   path = configuration_path;
-  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
   UIFile_out = path;
   UIFile_out += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   UIFile_out += ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_FILE);
   connectionInterval_out = NET_CLIENT_DEFAULT_CONNECT_INTERVAL;
   logToFile_out = false;
   serverHostname_out =
-      ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_DEFAULT_SERVER_HOSTNAME);
+    ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_DEFAULT_SERVER_HOSTNAME);
   serverPortNumber_out = NET_SERVER_DEFAULT_LISTENING_PORT;
   useReactor_out =
-          (COMMON_EVENT_DEFAULT_DISPATCH == COMMON_EVENT_DISPATCH_REACTOR);
+    (COMMON_EVENT_DEFAULT_DISPATCH == COMMON_EVENT_DISPATCH_REACTOR);
   pingInterval_out.set (NET_CLIENT_DEFAULT_PING_INTERVAL / 1000,
                         (NET_CLIENT_DEFAULT_PING_INTERVAL % 1000) * 1000);
   traceInformation_out = false;
   protocol_out = NET_TRANSPORTLAYER_TCP;
   printVersionAndExit_out = false;
-  numDispatchThreads_out = NET_CLIENT_DEFAULT_NUMBER_OF_PROACTOR_DISPATCH_THREADS;
+  numDispatchThreads_out =
+    NET_CLIENT_DEFAULT_NUMBER_OF_PROACTOR_DISPATCH_THREADS;
   runStressTest_out = false;
 
   ACE_Get_Opt argumentParser (argc_in,
@@ -1051,53 +1052,7 @@ do_work (enum Client_TimeoutHandler::ActionModeType actionMode_in,
               ACE_TEXT ("finished working...\n")));
 }
 
-void
-do_printVersion (const std::string& programName_in)
-{
-  NETWORK_TRACE (ACE_TEXT ("::do_printVersion"));
-
-  std::ostringstream converter;
-
-  // compiler version string...
-  converter << ACE::compiler_major_version ();
-  converter << ACE_TEXT (".");
-  converter << ACE::compiler_minor_version ();
-  converter << ACE_TEXT (".");
-  converter << ACE::compiler_beta_version ();
-
-  std::cout << programName_in
-            << ACE_TEXT (" compiled on ")
-            << ACE::compiler_name ()
-            << ACE_TEXT (" ")
-            << converter.str ()
-            << std::endl << std::endl;
-
-  std::cout << ACE_TEXT ("libraries: ")
-            << std::endl
-#if defined (HAVE_CONFIG_H)
-            << ACE_TEXT (ACENetwork_PACKAGE_NAME)
-            << ACE_TEXT (": ")
-            << ACE_TEXT (ACENetwork_PACKAGE_VERSION)
-            << std::endl
-#endif // HAVE_CONFIG_H
-  ;
-
-  converter.str ("");
-  // ACE version string...
-  converter << ACE::major_version ();
-  converter << ACE_TEXT (".");
-  converter << ACE::minor_version ();
-  converter << ACE_TEXT (".");
-  converter << ACE::beta_version ();
-
-  // *NOTE*: cannot use ACE_VERSION, as it doesn't contain the (potential) beta
-  // version number... Need this, as the library soname is compared to this
-  // string
-  std::cout << ACE_TEXT ("ACE: ")
-//             << ACE_VERSION
-            << converter.str ()
-            << std::endl;
-}
+COMMON_DEFINE_PRINTVERSION_FUNCTION (do_print_version, NETWORK_MAKE_VERSION_STRING_VARIABLE (programName_in, ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_VERSION_FULL), version_string), version_string)
 
 int
 ACE_TMAIN (int argc_in,
@@ -1132,10 +1087,12 @@ ACE_TMAIN (int argc_in,
 #else
   Common_Tools::initialize (true); // RNG ?
 #endif // ACE_WIN32 || ACE_WIN64
-  Common_File_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (argv_in[0]));
+  Common_File_Tools::initialize (ACE_TEXT_ALWAYS_CHAR ("client_server"));
 
   std::string configuration_path =
-    Common_File_Tools::getWorkingDirectory ();
+    Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_TEST_U_SUBDIRECTORY),
+                                                      true);
 
   // step1a set defaults
   enum Client_TimeoutHandler::ActionModeType action_mode =
@@ -1160,8 +1117,6 @@ ACE_TMAIN (int argc_in,
   private_key_file += ACE_TEXT_ALWAYS_CHAR (TEST_U_PEM_PRIVATE_KEY_FILE);
 #endif // SSL_SUPPORT
   path = configuration_path;
-  path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
-  path += ACE_TEXT_ALWAYS_CHAR (COMMON_LOCATION_CONFIGURATION_SUBDIRECTORY);
   std::string UI_file_path = path;
   UI_file_path += ACE_DIRECTORY_SEPARATOR_CHAR_A;
   UI_file_path += ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_FILE);
@@ -1172,7 +1127,7 @@ ACE_TMAIN (int argc_in,
   unsigned short server_port_number =
    NET_SERVER_DEFAULT_LISTENING_PORT;
   bool use_reactor =
-          (COMMON_EVENT_DEFAULT_DISPATCH == COMMON_EVENT_DISPATCH_REACTOR);
+   (COMMON_EVENT_DEFAULT_DISPATCH == COMMON_EVENT_DISPATCH_REACTOR);
   ACE_Time_Value ping_interval (NET_CLIENT_DEFAULT_PING_INTERVAL / 1000,
                                 (NET_CLIENT_DEFAULT_PING_INTERVAL % 1000) * 1000);
   ACE_Time_Value statistic_reporting_interval (NET_STREAM_DEFAULT_STATISTIC_REPORTING_INTERVAL_S,
@@ -1207,7 +1162,7 @@ ACE_TMAIN (int argc_in,
                             run_stress_test))
   {
     // make 'em learn
-    do_printUsage (ACE::basename (argv_in[0]));
+    do_printUsage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
     Common_Tools::finalize ();
     // *PORTABILITY*: on Windows, finalize ACE
@@ -1237,7 +1192,8 @@ ACE_TMAIN (int argc_in,
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("invalid arguments, aborting\n")));
-    do_printUsage (ACE::basename (argv_in[0]));
+
+    do_printUsage (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
     Common_Tools::finalize ();
     // *PORTABILITY*: on Windows, finalize ACE...
@@ -1292,10 +1248,9 @@ ACE_TMAIN (int argc_in,
 #endif // GTK_USE
   std::string log_file_name;
   if (log_to_file)
-    log_file_name =
-      Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
-                                        ACE::basename (argv_in[0]));
-  if (!Common_Log_Tools::initialize (ACE::basename (argv_in[0]),    // program name
+    log_file_name = Common_Log_Tools::getLogFilename (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
+                                                      ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
+  if (!Common_Log_Tools::initialize (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)), // program name
                                      log_file_name,                 // log file name
                                      false,                         // log to syslog ?
                                      false,                         // trace messages ?
@@ -1326,7 +1281,7 @@ ACE_TMAIN (int argc_in,
   // step1f: handle specific program modes
   if (print_version_and_exit)
   {
-    do_printVersion (ACE::basename (argv_in[0]));
+    do_print_version (ACE_TEXT_ALWAYS_CHAR (ACE::basename (argv_in[0], ACE_DIRECTORY_SEPARATOR_CHAR)));
 
     Common_Log_Tools::finalize ();
     Common_Tools::finalize ();
@@ -1348,16 +1303,16 @@ ACE_TMAIN (int argc_in,
   if (use_reactor)
   {
     configuration.dispatchConfiguration.dispatch =
-        COMMON_EVENT_DISPATCH_REACTOR;
+      COMMON_EVENT_DISPATCH_REACTOR;
     configuration.dispatchConfiguration.numberOfReactorThreads =
       number_of_dispatch_threads;
     configuration.dispatchConfiguration.reactorType =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-        ((number_of_dispatch_threads > 1) ? COMMON_REACTOR_THREAD_POOL
-                                          : COMMON_REACTOR_ACE_DEFAULT);
+      ((number_of_dispatch_threads > 1) ? COMMON_REACTOR_THREAD_POOL
+                                        : COMMON_REACTOR_ACE_DEFAULT);
 #else
-        ((number_of_dispatch_threads > 1) ? COMMON_REACTOR_THREAD_POOL//COMMON_REACTOR_DEV_POLL
-                                          : COMMON_REACTOR_ACE_DEFAULT);
+      ((number_of_dispatch_threads > 1) ? COMMON_REACTOR_THREAD_POOL//COMMON_REACTOR_DEV_POLL
+                                        : COMMON_REACTOR_ACE_DEFAULT);
 #endif // ACE_WIN32 || ACE_WIN64
   } // end IF
   else

@@ -101,7 +101,8 @@ executeYtdl (const std::string& URL_in)
 
   std::string yt_dlp_executable;
 #if defined (_DEBUG)
-  char* lib_root_p = ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR ("LIB_ROOT"));
+  char* lib_root_p =
+    ACE_OS::getenv (ACE_TEXT_ALWAYS_CHAR (COMMON_ENVIRONMENT_DIRECTORY_ROOT_LIB));
   ACE_ASSERT (lib_root_p);
   yt_dlp_executable = lib_root_p;
   yt_dlp_executable += ACE_DIRECTORY_SEPARATOR_CHAR_A;
