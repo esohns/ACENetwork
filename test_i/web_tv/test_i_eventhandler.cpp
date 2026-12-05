@@ -575,7 +575,7 @@ Test_I_EventHandler_2::notify (Stream_SessionId_t sessionId_in,
 
 #if defined (GTK_USE)
   { ACE_GUARD(ACE_SYNCH_MUTEX, aGuard, state_r.lock);
-    state_r.eventStack.push(COMMON_UI_EVENT_DATA);
+    state_r.eventStack.push (COMMON_UI_EVENT_DATA);
   } // end lock scope
 #endif // GTK_USE
 
@@ -620,8 +620,8 @@ Test_I_EventHandler_2::notify (Stream_SessionId_t sessionId_in,
                            ACE_TEXT_ALWAYS_CHAR (COMMON_PARSER_M3U_EXT_X_PROGRAM_DATE_TIME)))
       {
         segment_p->start =
-            Common_Timer_Tools::ISO8601ToTimestamp ((*iterator_2).second,
-                                                    UTC_offset_i);
+          Common_Timer_Tools::ISO8601ToTimestamp ((*iterator_2).second,
+                                                  UTC_offset_i);
         break;
       } // end IF
     // *WARNING*: lengths might not be uniform
@@ -637,7 +637,7 @@ Test_I_EventHandler_2::notify (Stream_SessionId_t sessionId_in,
   else
   {
     M3U_StreamInf_ElementsIterator_t iterator =
-        data_r.M3UPlaylist->stream_inf_elements.begin ();
+      data_r.M3UPlaylist->stream_inf_elements.begin ();
     for (M3U_KeyValuesIterator_t iterator_2 = (*iterator).keyValues.begin ();
          iterator_2 != (*iterator).keyValues.end ();
          ++iterator_2)
@@ -645,8 +645,8 @@ Test_I_EventHandler_2::notify (Stream_SessionId_t sessionId_in,
                            ACE_TEXT_ALWAYS_CHAR (COMMON_PARSER_M3U_EXT_X_PROGRAM_DATE_TIME)))
       {
         segment_p->start =
-            Common_Timer_Tools::ISO8601ToTimestamp ((*iterator_2).second,
-                                                    UTC_offset_i);
+          Common_Timer_Tools::ISO8601ToTimestamp ((*iterator_2).second,
+                                                  UTC_offset_i);
         break;
       } // end IF
     // *WARNING*: lengths might not be uniform
