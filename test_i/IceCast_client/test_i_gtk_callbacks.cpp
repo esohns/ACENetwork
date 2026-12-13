@@ -3330,9 +3330,15 @@ glarea_realize_cb (GtkWidget* widget_in,
   // initialize options
   glClearColor (0.0F, 0.0F, 0.0F, 1.0F); // Black Background
 
-  if (!dummy_vao_i)
-    glGenVertexArrays(1, &dummy_vao_i);
+#if defined (GTKGL_SUPPORT)
+  if (unlikely (!dummy_vao_i))
+  {
+    glGenVertexArrays (1, &dummy_vao_i);
+    ACE_ASSERT (dummy_vao_i);
+  } // end IF
+  ACE_ASSERT (dummy_vao_i);
   glBindVertexArray (dummy_vao_i);
+#endif // GTKGL_SUPPORT
 
 #if defined (PROJECTM_SUPPORT)
   data_p->projectMConfiguration->handle = projectm_create ();
@@ -3734,10 +3740,13 @@ glarea_render_cb (GtkGLArea* GLArea_in,
   glGetIntegerv (GL_FRAMEBUFFER_BINDING, &gtk_default_fbo);
 
   glBindFramebuffer (GL_FRAMEBUFFER, (GLuint)gtk_default_fbo);
+#if defined (GTKGL_SUPPORT)
+  ACE_ASSERT (dummy_vao_i);
   glBindVertexArray (dummy_vao_i);
+#endif // GTKGL_SUPPORT
 
   // *IMPORTANT NOTE*: does not render without this; why ?
-  glDisable (GL_DEPTH_TEST);                           // Disables Depth Testing
+  glDisable (GL_DEPTH_TEST); // Disables Depth Testing
 
   // glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
