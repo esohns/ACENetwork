@@ -199,7 +199,11 @@ stop_progress_reporting (gpointer userData_in)
                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PROGRESSBAR_NAME)));
   ACE_ASSERT (progress_bar_p);
 
+#if GTK_CHECK_VERSION (3,0,0)
   gtk_progress_bar_set_show_text (progress_bar_p, FALSE);
+#else
+  gtk_progress_set_show_text (GTK_PROGRESS (progress_bar_p), FALSE);
+#endif // GTK_CHECK_VERSION (3,0,0) 
   gtk_progress_bar_set_text (progress_bar_p, ACE_TEXT_ALWAYS_CHAR (""));
   gtk_widget_set_sensitive (GTK_WIDGET (progress_bar_p), FALSE);
 
@@ -230,7 +234,11 @@ start_progress_reporting (gpointer userData_in)
                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PROGRESSBAR_NAME)));
   ACE_ASSERT (progress_bar_p);
   gtk_widget_set_sensitive (GTK_WIDGET (progress_bar_p), TRUE);
+#if GTK_CHECK_VERSION (3,0,0)
   gtk_progress_bar_set_show_text (progress_bar_p, TRUE);
+#else
+  gtk_progress_set_show_text (GTK_PROGRESS (progress_bar_p), TRUE);
+#endif // GTK_CHECK_VERSION (3,0,0) 
 
   ACE_ASSERT (!data_p->progressData.eventSourceId);
   { ACE_GUARD (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock);
