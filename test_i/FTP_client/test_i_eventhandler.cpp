@@ -44,7 +44,7 @@
 #include "ftp_common.h"
 
 #if defined (GTK_SUPPORT)
-#include "test_i_callbacks.h"
+#include "test_i_gtk_callbacks.h"
 #endif // GTK_SUPPORT
 #include "test_i_defines.h"
 

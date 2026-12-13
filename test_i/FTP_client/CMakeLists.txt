@@ -1,8 +1,3 @@
-#include (ffmpeg)
-#include (ImageMagick)
-#set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../modules/Common/src/xml/scripts;${CMAKE_CURRENT_SOURCE_DIR}/../../../Common/src/xml/scripts")
-#include (libxml2)
-
 if (UNIX)
  include (CheckLibraryExists)
 # check_library_exists (pthread pthread_create "" HAVE_LIB_PTHREAD)
@@ -33,9 +28,6 @@ if (NOT EXISTS ${ACEStream_DIR})
  message (FATAL_ERROR "could not find package \"ACEStream\", aborting")
 endif ()
 
-#if (LIBXML2_SUPPORT)
-# include_directories (${LIBXML2_INCLUDE_DIRS})
-#endif (LIBXML2_SUPPORT)
 if (UNIX)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../modules/Common/src)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../modules/Common/src/event)
@@ -105,8 +97,8 @@ set (${EXECUTABLE}_EXE_SRCS
 if (GTK_SUPPORT)
  set (${EXECUTABLE}_EXE_SRCS
       ${${EXECUTABLE}_EXE_SRCS}
-      test_i_callbacks.cpp
-      test_i_callbacks.h)
+      test_i_gtk_callbacks.cpp
+      test_i_gtk_callbacks.h)
 endif (GTK_SUPPORT)
 if (WXWIDGETS_SUPPORT)
 #  set (${EXECUTABLE}_EXE_SRCS
@@ -123,7 +115,6 @@ set (${EXECUTABLE}_EXE_CFG
      etc/test_i.gtk3)
 #     etc/resources.rc)
 
-#string (TOLOWER "${PROJECT_NAME}_PCPClient" EXECUTABLE)
 add_executable (${EXECUTABLE}
                 EXCLUDE_FROM_ALL
                 ${${EXECUTABLE}_EXE_SRCS}
@@ -131,7 +122,7 @@ add_executable (${EXECUTABLE}
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_i")
 if (WIN32 AND NOT BUILD_TEST_U)
  set_target_properties (${EXECUTABLE} PROPERTIES EXCLUDE_FROM_DEFAULT_BUILD TRUE)
-endif ()
+endif (WIN32 AND NOT BUILD_TEST_U)
 
 #add_dependencies (${ACESTREAM_TARGET_NAME} ACE)
 add_dependencies (${EXECUTABLE} Common)
@@ -162,8 +153,6 @@ target_link_libraries (${EXECUTABLE} PUBLIC CommonSignal)
 target_link_libraries (${EXECUTABLE} PUBLIC CommonTimer)
 
 target_link_libraries (${EXECUTABLE} PUBLIC ACEStream)
-#target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_Decoder)
-#target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_HTML)
 target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_Miscellaneous)
 target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_Network)
 target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_Statistic)
@@ -227,12 +216,6 @@ if (UNIX)
 elseif (WIN32)
  file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}.exe" COMMAND)
  string (REPLACE "\\" "\\\\" COMMAND ${COMMAND})
-# if (FFMPEG_SUPPORT)
-#  file (TO_CMAKE_PATH "${ffmpeg_LIB_DIR}" FFMPEG_PATH)
-# endif (FFMPEG_SUPPORT)
-# if (IMAGEMAGICK_SUPPORT)
-#  file (TO_CMAKE_PATH "${ImageMagick_LIB_DIR}" IMAGEMAGICK_PATH)
-# endif (IMAGEMAGICK_SUPPORT)
  file (TO_CMAKE_PATH "${SSL_LIB_DIR}" SSL_LIB_PATH)
  if (GTK_SUPPORT)
   file (TO_CMAKE_PATH "${GTK_LIB_DIRS}" GTK_LIB_PATH)
@@ -243,8 +226,6 @@ elseif (WIN32)
  file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIB_PATH)
  set (RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
                            ${SSL_LIB_PATH}
-#                           ${FFMPEG_PATH}
-#                           ${IMAGEMAGICK_PATH}
                            ${GTK_LIB_PATH}
                            ${WXWIDGETS_LIB_PATH}
                            ${ACE_LIB_PATH})

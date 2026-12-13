@@ -102,7 +102,7 @@
 #include "test_i_ftp_client_defines.h"
 
 #if defined (GTK_SUPPORT)
-#include "test_i_callbacks.h"
+#include "test_i_gtk_callbacks.h"
 #endif // GTK_SUPPORT
 
 const char connection_stream_name_string_[] = ACE_TEXT_ALWAYS_CHAR ("FTPConnectionStream");
