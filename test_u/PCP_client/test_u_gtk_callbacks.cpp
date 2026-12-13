@@ -19,17 +19,19 @@
  ***************************************************************************/
 #include "stdafx.h"
 
-#include "test_u_callbacks.h"
+#include "test_u_gtk_callbacks.h"
 
-#include <sstream>
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-#include <limits>
-
 #include "iphlpapi.h"
+
+#include <limits>
 #else
 #include "netinet/ether.h"
 #include "ifaddrs.h"
 #endif // ACE_WIN32 || ACE_WIN64
+#include <sstream>
+
+#include "gdk/gdk.h"
 
 #include "ace/Guard_T.h"
 #include "ace/Synch_Traits.h"
@@ -50,21 +52,17 @@
 
 #include "http_defines.h"
 
-#include "ssdp_codes.h"
-#include "ssdp_defines.h"
-
 #include "test_u_common.h"
 #include "test_u_session_message.h"
 #include "test_u_connection_common.h"
 #include "test_u_connection_manager_common.h"
 #include "test_u_connection_stream.h"
 #include "test_u_defines.h"
-#include "test_u_eventhandler.h"
 #include "test_u_message.h"
 #include "test_u_session_message.h"
 
-#include "test_u_upnp_client_common.h"
-#include "test_u_upnp_client_defines.h"
+#include "test_u_pcp_client_common.h"
+#include "test_u_pcp_client_defines.h"
 
 // initialize statics
 static bool un_toggling_listen = false;
@@ -180,78 +178,6 @@ load_network_interfaces (GtkListStore* listStore_in)
   return result;
 }
 
-void
-stop_progress_reporting (gpointer userData_in)
-{
-  NETWORK_TRACE (ACE_TEXT ("::stop_progress_reporting"));
-
-  // sanity check(s)
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
-  ACE_ASSERT (data_p);
-  ACE_ASSERT (data_p->configuration);
-  Common_UI_GTK_BuildersIterator_t iterator =
-    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
-  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  GtkProgressBar* progress_bar_p =
-    GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
-                                              ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PROGRESSBAR_NAME)));
-  ACE_ASSERT (progress_bar_p);
-
-  gtk_progress_bar_set_text (progress_bar_p, ACE_TEXT_ALWAYS_CHAR (""));
-  gtk_widget_set_sensitive (GTK_WIDGET (progress_bar_p), FALSE);
-
-  ACE_ASSERT (data_p->progressData.eventSourceId > 0);
-  if (!g_source_remove (data_p->progressData.eventSourceId))
-    ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to g_source_remove(%u), continuing\n")));
-  data_p->progressData.eventSourceId = 0;
-
-}
-
-void
-start_progress_reporting (gpointer userData_in)
-{
-  NETWORK_TRACE (ACE_TEXT ("::start_progress_reporting"));
-
-  // sanity check(s)
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
-  ACE_ASSERT (data_p);
-  ACE_ASSERT (data_p->configuration);
-  Common_UI_GTK_BuildersIterator_t iterator =
-    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
-  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-
-  GtkProgressBar* progress_bar_p =
-      GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
-                                                ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PROGRESSBAR_NAME)));
-  ACE_ASSERT (progress_bar_p);
-  gtk_widget_set_sensitive (GTK_WIDGET (progress_bar_p), TRUE);
-
-  ACE_ASSERT (!data_p->progressData.eventSourceId);
-  { ACE_GUARD (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock);
-    data_p->progressData.eventSourceId =
-      //g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, // _LOW doesn't work (on Win32)
-      //                 idle_update_progress_cb,
-      //                 &data_p->progressData,
-      //                 NULL);
-        g_timeout_add_full (G_PRIORITY_DEFAULT_IDLE,                          // _LOW doesn't work (on Win32)
-                            TEST_U_UI_GTK_PROGRESSBAR_UPDATE_INTERVAL, // ms (?)
-                            idle_update_progress_cb,
-                            &data_p->progressData,
-                            NULL);
-    if (data_p->progressData.eventSourceId > 0)
-      data_p->UIState->eventSourceIds.insert (data_p->progressData.eventSourceId);
-    else
-    {
-      ACE_DEBUG ((LM_ERROR,
-                  ACE_TEXT ("failed to g_timeout_add_full(idle_update_target_progress_cb): \"%m\", returning\n")));
-      return;
-    } // end IF
-  } // end lock scope
-}
-
 /////////////////////////////////////////
 
 gboolean
@@ -259,8 +185,8 @@ idle_initialize_UI_cb (gpointer userData_in)
 {
   NETWORK_TRACE (ACE_TEXT ("::idle_initialize_UI_cb"));
 
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
 
   // sanity check(s)
   ACE_ASSERT (data_p);
@@ -346,7 +272,7 @@ idle_initialize_UI_cb (gpointer userData_in)
                                                ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_SERVER_PORT_NAME)));
   ACE_ASSERT (spin_button_p);
   Net_ConnectionConfigurationsIterator_t iterator_2 =
-    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("Out"));
+    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In/Out"));
   ACE_ASSERT (iterator_2 != data_p->configuration->connectionConfigurations.end ());
   gtk_spin_button_set_value (spin_button_p,
                              static_cast<double> (NET_CONFIGURATION_UDP_CAST ((*iterator_2).second)->socketConfiguration.peerAddress.get_port_number ()));
@@ -356,7 +282,7 @@ idle_initialize_UI_cb (gpointer userData_in)
                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_CHECKBUTTON_ASYNCH_NAME)));
   ACE_ASSERT (check_button_p);
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (check_button_p),
-                                (data_p->configuration->dispatchConfiguration.dispatch == COMMON_EVENT_DISPATCH_PROACTOR));
+                                (data_p->configuration->dispatch == COMMON_EVENT_DISPATCH_PROACTOR));
 
   entry_p =
       GTK_ENTRY (gtk_builder_get_object ((*iterator).second.second,
@@ -383,6 +309,19 @@ idle_initialize_UI_cb (gpointer userData_in)
   ACE_ASSERT (spin_button_p);
   gtk_spin_button_set_value (spin_button_p,
                              static_cast<double> (HTTP_DEFAULT_SERVER_PORT));
+
+  entry_p =
+      GTK_ENTRY (gtk_builder_get_object ((*iterator).second.second,
+                                         ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ENTRY_REMOTE_PEER_ADDRESS_NAME)));
+  ACE_ASSERT (entry_p);
+  ACE_INET_Addr remote_peer_address = ACE_sap_any_cast(ACE_INET_Addr&);
+  gtk_entry_set_text (entry_p,
+                      Net_Common_Tools::IPAddressToString (remote_peer_address, true, false).c_str ());
+  spin_button_p =
+      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_REMOTE_PEER_PORT_NAME)));
+  ACE_ASSERT (spin_button_p);
+  gtk_spin_button_set_value (spin_button_p, 0);
 
   GtkProgressBar* progressbar_p =
     GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
@@ -423,11 +362,28 @@ idle_initialize_UI_cb (gpointer userData_in)
   } // end IF
   rc_style_p->font_desc = font_description_p;
   GdkColor base_colour, text_colour;
+#if GTK_CHECK_VERSION (3,0,0)
+  GdkRGBA base_color_2, text_colour_2;
+  gdk_rgba_parse (&base_color_2,
+                  ACE_TEXT_ALWAYS_CHAR ("#FFFFFFFF"));
+  base_colour.red = (guint16)(base_color_2.red * 65535.0);
+  base_colour.green = (guint16)(base_color_2.green * 65535.0);
+  base_colour.blue = (guint16)(base_color_2.blue * 65535.0);
+#else
   gdk_color_parse (ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PANGO_LOG_COLOR_BASE),
                    &base_colour);
+#endif // GTK_CHECK_VERSION (3,0,0)
   rc_style_p->base[GTK_STATE_NORMAL] = base_colour;
+#if GTK_CHECK_VERSION (3,0,0)
+  gdk_rgba_parse (&text_colour_2,
+                  ACE_TEXT_ALWAYS_CHAR ("#000000FF"));
+  text_colour.red = (guint16)(text_colour_2.red * 65535.0);
+  text_colour.green = (guint16)(text_colour_2.green * 65535.0);
+  text_colour.blue = (guint16)(text_colour_2.blue * 65535.0);
+#else
   gdk_color_parse (ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PANGO_LOG_COLOR_TEXT),
                    &text_colour);
+#endif // GTK_CHECK_VERSION (3,0,0)
   rc_style_p->text[GTK_STATE_NORMAL] = text_colour;
   rc_style_p->color_flags[GTK_STATE_NORMAL] =
     static_cast<GtkRcFlags> (GTK_RC_BASE |
@@ -603,160 +559,101 @@ idle_initialize_UI_cb (gpointer userData_in)
 }
 
 gboolean
-idle_discovery_complete_cb (gpointer userData_in)
+idle_start_UI_cb (gpointer userData_in)
 {
-  NETWORK_TRACE (ACE_TEXT ("::idle_discovery_complete_cb"));
+  NETWORK_TRACE (ACE_TEXT ("::idle_start_UI_cb"));
 
   // sanity check(s)
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
-  ACE_ASSERT (data_p);
-  Common_UI_GTK_BuildersIterator_t iterator =
-    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
-  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  GtkAction* action_p =
-    GTK_ACTION (gtk_builder_get_object ((*iterator).second.second,
-                                        ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ACTION_DISCOVERY_NAME)));
-  ACE_ASSERT (action_p);
-  gtk_action_set_sensitive (action_p, FALSE);
+//  struct PCPClient_UI_CBData* data_p =
+//      static_cast<struct PCPClient_UI_CBData*> (userData_in);
+//  ACE_ASSERT (data_p);
+//  Common_UI_GTK_BuildersIterator_t iterator =
+//    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+//  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  //GtkAction* action_p =
+  //  GTK_ACTION (gtk_builder_get_object ((*iterator).second.second,
+  //                                      ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ACTION_SEND_NAME)));
+  //ACE_ASSERT (action_p);
+  //gtk_action_set_sensitive (action_p, TRUE);
+
+  //GtkFrame* frame_p =
+  //  GTK_FRAME (gtk_builder_get_object ((*iterator).second.second,
+  //                                     ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_FRAME_CONFIGURATION_NAME)));
+  //ACE_ASSERT (frame_p);
+  //gtk_widget_set_sensitive (GTK_WIDGET (frame_p), FALSE);
+
+  return G_SOURCE_REMOVE;
+}
+gboolean
+idle_end_UI_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_end_UI_cb"));
+
+  // sanity check(s)
+//  PCPClient_UI_CBData* data_p =
+//      static_cast<PCPClient_UI_CBData*> (userData_in);
+//  ACE_ASSERT (data_p);
+//  Common_UI_GTK_BuildersIterator_t iterator =
+//    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+//  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  //GtkAction* action_p =
+  //  //GTK_SPIN_BUTTON (glade_xml_get_widget ((*iterator).second.second,
+  //  //                                       ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_NUMCONNECTIONS_NAME)));
+  //  GTK_ACTION (gtk_builder_get_object ((*iterator).second.second,
+  //                                      ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ACTION_SEND_NAME)));
+  //ACE_ASSERT (action_p);
+  //gtk_action_set_sensitive (action_p, FALSE);
+
+  //GtkFrame* frame_p =
+  //  GTK_FRAME (gtk_builder_get_object ((*iterator).second.second,
+  //                                     ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_FRAME_CONFIGURATION_NAME)));
+  //ACE_ASSERT (frame_p);
+  //gtk_widget_set_sensitive (GTK_WIDGET (frame_p), TRUE);
 
   return G_SOURCE_REMOVE;
 }
 
 gboolean
-idle_service_description_complete_cb (gpointer userData_in)
+idle_reset_UI_cb (gpointer userData_in)
 {
-  NETWORK_TRACE (ACE_TEXT ("::idle_service_description_complete_cb"));
+  NETWORK_TRACE (ACE_TEXT ("::idle_reset_UI_cb"));
 
   // sanity check(s)
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
-  ACE_ASSERT (data_p);
+  ACE_ASSERT (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p->UIState);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
   ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  GtkAction* action_p =
-    GTK_ACTION (gtk_builder_get_object ((*iterator).second.second,
-                                        ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ACTION_EXTERNAL_ADDRESS_NAME)));
-  ACE_ASSERT (action_p);
-  gtk_action_set_sensitive (action_p, TRUE);
-  action_p =
-    GTK_ACTION (gtk_builder_get_object ((*iterator).second.second,
-                                        ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ACTION_MAP_NAME)));
-  ACE_ASSERT (action_p);
-  gtk_action_set_sensitive (action_p, TRUE);
-  action_p =
-    GTK_ACTION (gtk_builder_get_object ((*iterator).second.second,
-                                        ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ACTION_PRESENTATION_URL_NAME)));
-  ACE_ASSERT (action_p);
-  gtk_action_set_sensitive (action_p, TRUE);
 
-  stop_progress_reporting (userData_in);
+  GtkSpinButton* spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_SESSIONMESSAGES_NAME)));
+  ACE_ASSERT (spin_button_p);
+  gtk_spin_button_set_value (spin_button_p, 0.0);
+  spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_DATAMESSAGES_NAME)));
+  ACE_ASSERT (spin_button_p);
+  gtk_spin_button_set_value (spin_button_p, 0.0);
+  spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_DATA_NAME)));
+  ACE_ASSERT (spin_button_p);
+  gtk_spin_button_set_value (spin_button_p, 0.0);
 
-  return G_SOURCE_REMOVE;
-}
+  GtkProgressBar* progress_bar_p =
+    GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
+                                              ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PROGRESSBAR_NAME)));
+  ACE_ASSERT (progress_bar_p);
+  gtk_progress_bar_set_text (progress_bar_p, ACE_TEXT_ALWAYS_CHAR (""));
 
-gboolean
-idle_end_session_success_cb (gpointer userData_in)
-{
-  NETWORK_TRACE (ACE_TEXT ("::idle_end_session_success_cb"));
-
-  // sanity check(s)
-  UPnP_Client_UI_CBData* data_p =
-      static_cast<UPnP_Client_UI_CBData*> (userData_in);
-  ACE_ASSERT (data_p);
-  Common_UI_GTK_BuildersIterator_t iterator =
-    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
-  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  ACE_ASSERT (data_p->eventHandler);
-
-  stop_progress_reporting (userData_in);
-
-  switch (data_p->eventHandler->state_)
-  {
-    case EVENT_HANDLER_STATE_EXTERNAL_ADDRESS_CONTROL:
-    {
-      GtkStatusbar* statusbar_p =
-        GTK_STATUSBAR (gtk_builder_get_object ((*iterator).second.second,
-                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_STATUSBAR_NAME)));
-      ACE_ASSERT (statusbar_p);
-      gtk_statusbar_push (statusbar_p, 0,
-                          Net_Common_Tools::IPAddressToString (data_p->externalAddress, true, false).c_str ());
-
-      GtkDialog* dialog_p =
-        GTK_DIALOG (gtk_builder_get_object ((*iterator).second.second,
-                                            ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_DIALOG_MAIN_NAME)));
-      ACE_ASSERT (dialog_p);
-      GtkWidget* widget_p =
-        gtk_message_dialog_new (GTK_WINDOW (dialog_p),
-                                GTK_DIALOG_DESTROY_WITH_PARENT,
-                                GTK_MESSAGE_INFO,
-                                GTK_BUTTONS_CLOSE,
-                                ACE_TEXT_ALWAYS_CHAR ("success: %s"),
-                                Net_Common_Tools::IPAddressToString (data_p->externalAddress, true, false).c_str ());
-      gint result = gtk_dialog_run (GTK_DIALOG (widget_p));
-      ACE_UNUSED_ARG (result);
-      gtk_widget_destroy (widget_p); widget_p = NULL;
-
-      break;
-    }
-    case EVENT_HANDLER_STATE_MAP_CONTROL:
-    {
-      GtkDialog* dialog_p =
-        GTK_DIALOG (gtk_builder_get_object ((*iterator).second.second,
-                                            ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_DIALOG_MAIN_NAME)));
-      ACE_ASSERT (dialog_p);
-      GtkWidget* widget_p =
-        gtk_message_dialog_new (GTK_WINDOW (dialog_p),
-                                GTK_DIALOG_DESTROY_WITH_PARENT,
-                                GTK_MESSAGE_INFO,
-                                GTK_BUTTONS_CLOSE,
-                                ACE_TEXT_ALWAYS_CHAR ("success"));
-      gtk_dialog_run (GTK_DIALOG (widget_p));
-      gtk_widget_destroy (widget_p); widget_p = NULL;
-
-      break;
-    }
-    default:
-    {
-      ACE_DEBUG ((LM_ERROR,
-                  ACE_TEXT ("invalid/unknown state (was: %d), continuing\n"),
-                  data_p->eventHandler->state_));
-      break;
-    }
-  } // end SWITCH
-
-  return G_SOURCE_REMOVE;
-}
-
-gboolean
-idle_end_session_error_cb (gpointer userData_in)
-{
-  NETWORK_TRACE (ACE_TEXT ("::idle_end_session_error_cb"));
-
-  // sanity check(s)
-  UPnP_Client_UI_CBData* data_p =
-      static_cast<UPnP_Client_UI_CBData*> (userData_in);
-  ACE_ASSERT (data_p);
-  Common_UI_GTK_BuildersIterator_t iterator =
-    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
-  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  ACE_ASSERT (data_p->eventHandler);
-
-  stop_progress_reporting (userData_in);
-
-  GtkDialog* dialog_p = 
-    GTK_DIALOG (gtk_builder_get_object ((*iterator).second.second,
-                                        ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_DIALOG_MAIN_NAME)));
-  ACE_ASSERT (dialog_p);
-  GtkWidget* widget_p =
-    gtk_message_dialog_new (GTK_WINDOW (dialog_p),
-                            GTK_DIALOG_DESTROY_WITH_PARENT,
-                            GTK_MESSAGE_ERROR,
-                            GTK_BUTTONS_CLOSE,
-                            ACE_TEXT_ALWAYS_CHAR ("action failed"));
-  gtk_dialog_run (GTK_DIALOG (widget_p));
-  gtk_widget_destroy (widget_p); widget_p = NULL;
+  { ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock, G_SOURCE_REMOVE);
+    data_p->progressData.transferred = 0;
+  } // end lock scope
 
   return G_SOURCE_REMOVE;
 }
@@ -768,12 +665,13 @@ idle_update_progress_cb (gpointer userData_in)
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_ProgressData* data_p =
-      static_cast<struct UPnP_Client_UI_ProgressData*> (userData_in);
+  struct PCPClient_UI_ProgressData* data_p =
+      static_cast<struct PCPClient_UI_ProgressData*> (userData_in);
   ACE_ASSERT (data_p->state);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->state->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
   ACE_ASSERT (iterator != data_p->state->builders.end ());
+
   GtkProgressBar* progress_bar_p =
     GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PROGRESSBAR_NAME)));
@@ -782,7 +680,7 @@ idle_update_progress_cb (gpointer userData_in)
   char buffer_a[BUFSIZ];
   ACE_OS::memset (buffer_a, 0, sizeof (char[BUFSIZ]));
   int result = -1;
-  float speed = 0.0f;
+  float speed = 0.0F;
 
   { ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, data_p->state->lock, G_SOURCE_CONTINUE);
     speed = data_p->statistic.bytesPerSecond;
@@ -823,17 +721,23 @@ idle_finalize_UI_cb (gpointer userData_in)
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-    static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+    static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->configuration);
 
-  UPnP_Client_SSDP_ConnectionManager_t* connection_manager_p =
-    UPNP_CLIENT_SSDP_CONNECTIONMANAGER_SINGLETON::instance ();
+  PCPClient_ConnectionManager_t* connection_manager_p =
+    PCPCLIENT_CONNECTIONMANAGER_SINGLETON::instance ();
   ACE_ASSERT (connection_manager_p);
-  UPnP_Client_SSDP_ConnectionManager_t::ICONNECTION_T* iconnection_p = NULL;
+  connection_manager_p->abort (false);
+
+  if (data_p->session)
+  {
+    delete data_p->session; data_p->session = NULL;
+  } // end IF
+
   if (data_p->configuration->multicastHandle != ACE_INVALID_HANDLE)
   {
-    iconnection_p =
+    PCPClient_ConnectionManager_t::ICONNECTION_T* iconnection_p =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
       connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->multicastHandle));
 #else
@@ -848,7 +752,7 @@ idle_finalize_UI_cb (gpointer userData_in)
   } // end IF
   if (data_p->configuration->handle != ACE_INVALID_HANDLE)
   {
-    iconnection_p =
+    PCPClient_ConnectionManager_t::ICONNECTION_T* iconnection_p =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
       connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->handle));
 #else
@@ -875,8 +779,8 @@ idle_update_info_display_cb (gpointer userData_in)
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->UIState);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
@@ -913,21 +817,21 @@ idle_update_info_display_cb (gpointer userData_in)
         }
         case COMMON_UI_EVENT_STARTED:
         {
-          //spin_button_p =
-          //    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
-          //                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_SESSIONMESSAGES_NAME)));
-          //ACE_ASSERT (spin_button_p);
-          //gtk_spin_button_set_value (spin_button_p, 0.0);
-          //spin_button_p =
-          //    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
-          //                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_DATAMESSAGES_NAME)));
-          //ACE_ASSERT (spin_button_p);
-          //gtk_spin_button_set_value (spin_button_p, 0.0);
-          //spin_button_p =
-          //    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
-          //                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_DATA_NAME)));
-          //ACE_ASSERT (spin_button_p);
-          //gtk_spin_button_set_value (spin_button_p, 0.0);
+          spin_button_p =
+              GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                       ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_SESSIONMESSAGES_NAME)));
+          ACE_ASSERT (spin_button_p);
+          gtk_spin_button_set_value (spin_button_p, 0.0);
+          spin_button_p =
+              GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                       ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_DATAMESSAGES_NAME)));
+          ACE_ASSERT (spin_button_p);
+          gtk_spin_button_set_value (spin_button_p, 0.0);
+          spin_button_p =
+              GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                       ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_DATA_NAME)));
+          ACE_ASSERT (spin_button_p);
+          gtk_spin_button_set_value (spin_button_p, 0.0);
 
           spin_button_p =
             GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
@@ -959,16 +863,6 @@ idle_update_info_display_cb (gpointer userData_in)
           break;
         }
         case COMMON_UI_EVENT_STATISTIC:
-        {
-          spin_button_p =
-              GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
-                                                       ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_SESSIONMESSAGES_NAME)));
-          ACE_ASSERT (spin_button_p);
-
-          is_session_message = true;
-          break;
-        }
-        case COMMON_UI_EVENT_STEP:
         {
           spin_button_p =
               GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
@@ -1013,12 +907,16 @@ idle_update_log_display_cb (gpointer userData_in)
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  UPnP_Client_UI_CBData* data_p =
-      static_cast<UPnP_Client_UI_CBData*> (userData_in);
+  PCPClient_UI_CBData* data_p =
+      static_cast<PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->UIState);
   Common_UI_GTK_BuildersIterator_t iterator =
       data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  // sanity check(s)
   ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock, G_SOURCE_REMOVE);
+
   GtkTextView* view_p =
     GTK_TEXT_VIEW (gtk_builder_get_object ((*iterator).second.second,
                                            ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_TEXTVIEW_NAME)));
@@ -1031,37 +929,34 @@ idle_update_log_display_cb (gpointer userData_in)
                                 &text_iterator);
 
   gchar* string_p = NULL;
+  // sanity check
+  if (data_p->UIState->logQueue.empty ())
+    return G_SOURCE_CONTINUE;
 
-  // sanity check(s)
-  { ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->logQueueLock, G_SOURCE_REMOVE);
-    if (data_p->UIState->logQueue.empty ())
-      return G_SOURCE_CONTINUE;
-
-    // step1: convert text
-    for (Common_Log_MessageQueueConstIterator_t iterator_2 = data_p->UIState->logQueue.begin ();
-         iterator_2 != data_p->UIState->logQueue.end ();
-         iterator_2++)
+  // step1: convert text
+  for (Common_Log_MessageQueueConstIterator_t iterator_2 = data_p->UIState->logQueue.begin ();
+       iterator_2 != data_p->UIState->logQueue.end ();
+       iterator_2++)
+  {
+    string_p = Common_UI_GTK_Tools::localeToUTF8 (*iterator_2);
+    if (!string_p)
     {
-      string_p = Common_UI_GTK_Tools::localeToUTF8 (*iterator_2);
-      if (!string_p)
-      {
-        ACE_DEBUG ((LM_ERROR,
-                    ACE_TEXT ("failed to Common_UI_GTK_Tools::localeToUTF8(\"%s\"), aborting\n"),
-                    ACE_TEXT ((*iterator_2).c_str ())));
-        return G_SOURCE_REMOVE;
-      } // end IF
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to Common_UI_GTK_Tools::localeToUTF8(\"%s\"), aborting\n"),
+                  ACE_TEXT ((*iterator_2).c_str ())));
+      return G_SOURCE_REMOVE;
+    } // end IF
 
-      // step2: display text
-      gtk_text_buffer_insert (buffer_p,
-                              &text_iterator,
-                              string_p,
-                              -1);
+    // step2: display text
+    gtk_text_buffer_insert (buffer_p,
+                            &text_iterator,
+                            string_p,
+                            -1);
 
-      g_free (string_p); string_p = NULL;
-    } // end FOR
+    g_free (string_p); string_p = NULL;
+  } // end FOR
 
-    data_p->UIState->logQueue.clear ();
-  } // end lock scope
+  data_p->UIState->logQueue.clear ();
 
   // step3: scroll the view accordingly
 //  // move the iterator to the beginning of line, so it doesn't scroll
@@ -1097,136 +992,37 @@ extern "C"
 {
 #endif /* __cplusplus */
 void
-action_discovery_activate_cb (GtkAction* action_in,
-                              gpointer userData_in)
+action_announce_activate_cb (GtkAction* action_in,
+                             gpointer userData_in)
 {
-  NETWORK_TRACE (ACE_TEXT ("::action_discovery_activate_cb"));
+  NETWORK_TRACE (ACE_TEXT ("::action_announce_activate_cb"));
 
   ACE_UNUSED_ARG (action_in);
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-    static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+    static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->configuration);
   ACE_ASSERT (data_p->configuration->streamConfiguration.configuration_->messageAllocator);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
   ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  Net_ConnectionConfigurationsIterator_t iterator_2 =
-    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("Out"));
-  ACE_ASSERT (iterator_2 != data_p->configuration->connectionConfigurations.end ());
 
-  struct UPnP_Client_MessageData* record_p = NULL;
-  ACE_NEW_NORETURN (record_p,
-                    struct UPnP_Client_MessageData());
-  if (!record_p)
-  {
-    ACE_DEBUG ((LM_CRITICAL,
-                ACE_TEXT ("failed to allocate memory, returning\n")));
-    return;
-  } // end IF
-  record_p->method = static_cast<HTTP_Method_t> (SSDP_Codes::SSDP_METHOD_M_SEARCH);
-  record_p->URI = ACE_TEXT_ALWAYS_CHAR (SSDP_DISCOVER_REQUEST_URI_STRING);
-  record_p->version = HTTP_Codes::HTTP_VERSION_1_1;
-  std::string UUID_string =
-    ACE_TEXT_ALWAYS_CHAR (SSDP_DISCOVER_S_HEADER_PREFIX_STRING);
-  UUID_string += Net_Common_Tools::makeUUID ();
-  record_p->headers.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR (SSDP_DISCOVER_S_HEADER_STRING),
-                                            UUID_string));
-  record_p->headers.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR (HTTP_PRT_HEADER_HOST_STRING),
-                                            Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST((*iterator_2).second)->socketConfiguration.peerAddress, false, false)));
-  std::string temp_string = "\"";
-  temp_string += ACE_TEXT_ALWAYS_CHAR (SSDP_DISCOVER_MAN_SSDP_DISCOVER_STRING);
-  temp_string += "\"";
-  record_p->headers.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR (SSDP_DISCOVER_MAN_HEADER_STRING),
-                                            temp_string));
-  record_p->headers.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR (SSDP_DISCOVER_SERVICE_TYPE_HEADER_STRING),
-                                            ACE_TEXT_ALWAYS_CHAR (SSDP_DISCOVER_ST_SSDP_ALL_STRING)));
-  std::ostringstream converter;
-  converter << SSDP_DISCOVER_MX_DEFAULT_DELAY_S;
-  record_p->headers.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR (SSDP_DISCOVER_MX_HEADER_STRING),
-                                            converter.str ()));
+  // retrieve port number
+  GtkSpinButton* spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_SERVER_PORT_NAME)));
+  ACE_ASSERT (spin_button_p);
+  Net_ConnectionConfigurationsIterator_t iterator_3 =
+    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In/Out"));
+  ACE_ASSERT (iterator_3 != data_p->configuration->connectionConfigurations.end ());
+  NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress.set_port_number (static_cast<u_short> (gtk_spin_button_get_value_as_int (spin_button_p)),
+                                                                                                      1); // encode
 
-  UPnP_Client_MessageData_t* message_data_container_p = NULL;
-  // *IMPORTANT NOTE*: fire-and-forget API (message_data_p)
-  ACE_NEW_NORETURN (message_data_container_p,
-                    UPnP_Client_MessageData_t (record_p,
-                                               true)); // delete record in dtor ?
-  if (!message_data_container_p)
-  {
-    ACE_DEBUG ((LM_CRITICAL,
-                ACE_TEXT ("failed to allocate memory, returning\n")));
-    delete record_p;
-    return;
-  } // end IF
-
-  ACE_ASSERT ((*iterator_2).second->allocatorConfiguration);
-  ACE_UINT32 pdu_size_i =
-    (*iterator_2).second->allocatorConfiguration->defaultBufferSize;// +
-//    (*iterator_2).second->allocatorConfiguration->paddingBytes;
-  Test_U_Message* message_p = NULL;
-allocate:
-  message_p =
-    static_cast<Test_U_Message*> ((*iterator_2).second->messageAllocator->malloc (pdu_size_i));
-  // keep retrying ?
-  if (!message_p && !(*iterator_2).second->messageAllocator->block ())
-    goto allocate;
-  if (!message_p)
-  {
-    ACE_DEBUG ((LM_CRITICAL,
-                ACE_TEXT ("failed to allocate Test_U_Message: \"%m\", returning\n")));
-    message_data_container_p->decrease (); message_data_container_p = NULL;
-    return;
-  } // end IF
-  // *IMPORTANT NOTE*: fire-and-forget API (message_data_container_p)
-  message_p->initialize (message_data_container_p,
-                         1,//message_p->sessionId (),
-                         NULL);
-  // *IMPORTANT NOTE*: fire-and-forget API (message_p)
-  ACE_Message_Block* message_block_p = message_p;
-
-  UPnP_Client_SSDP_ConnectionManager_t* connection_manager_p =
-    UPNP_CLIENT_SSDP_CONNECTIONMANAGER_SINGLETON::instance ();
-  ACE_ASSERT(connection_manager_p);
-  UPnP_Client_SSDP_ConnectionManager_t::ICONNECTION_T* iconnection_p =
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-    connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->outboundHandle));
-#else
-    connection_manager_p->get (static_cast<Net_ConnectionId_t> (data_p->configuration->outboundHandle));
-#endif // ACE_WIN32 || ACE_WIN64
-  ACE_ASSERT (iconnection_p);
-  UPnP_Client_IOutbound_SSDP_StreamConnection_t* istream_connection_p =
-    dynamic_cast<UPnP_Client_IOutbound_SSDP_StreamConnection_t*> (iconnection_p);
-  ACE_ASSERT (istream_connection_p);
-  istream_connection_p->send (message_block_p);
-  iconnection_p->decrease (); iconnection_p = NULL;
-} // action_discovery_activate_cb
-
-void
-action_external_address_activate_cb (GtkAction* action_in,
-                                     gpointer userData_in)
-{
-  NETWORK_TRACE (ACE_TEXT ("::action_external_address_activate_cb"));
-
-  // sanity check(s)
-  ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
-  //ACE_ASSERT (data_p->UIState);
-  //Common_UI_GTK_BuildersIterator_t iterator =
-  //  data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
-  //ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  ACE_ASSERT (data_p->configuration);
-  ACE_ASSERT (data_p->eventHandler);
-
-  start_progress_reporting (userData_in);
-
-  data_p->eventHandler->state_ = EVENT_HANDLER_STATE_EXTERNAL_ADDRESS_CONTROL;
-
-  ACE_ASSERT (data_p->control);
-  data_p->control->getP ()->externalAddress ();
-} // action_external_address_activate_cb
+  ACE_ASSERT (data_p->session);
+  data_p->session->announce ();
+} // action_announce_activate_cb
 
 void
 action_map_activate_cb (GtkAction* action_in,
@@ -1236,15 +1032,14 @@ action_map_activate_cb (GtkAction* action_in,
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p->configuration);
+  ACE_ASSERT (data_p->configuration->streamConfiguration.configuration_->messageAllocator);
   ACE_ASSERT (data_p->UIState);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
   ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  ACE_ASSERT (data_p->eventHandler);
-
-  start_progress_reporting (userData_in);
 
   // retrieve data
   GtkSpinButton* spin_button_p =
@@ -1294,50 +1089,193 @@ action_map_activate_cb (GtkAction* action_in,
     return;
   } // end IF
 
-  data_p->eventHandler->state_ = EVENT_HANDLER_STATE_MAP_CONTROL;
-
-  ACE_ASSERT (data_p->control);
-  data_p->control->getP ()->map (external_address,
-                                 internal_address);
+  ACE_ASSERT (data_p->session);
+  data_p->session->map (external_address,
+                        internal_address);
 } // action_map_activate_cb
 
 void
-action_presentation_url_activate_cb (GtkAction* action_in,
-                                     gpointer userData_in)
+action_peer_activate_cb (GtkAction* action_in,
+                         gpointer userData_in)
 {
-  NETWORK_TRACE (ACE_TEXT ("::action_presentation_url_activate_cb"));
+  NETWORK_TRACE (ACE_TEXT ("::action_peer_activate_cb"));
+
+  ACE_UNUSED_ARG (action_in);
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
-  ACE_ASSERT (data_p->UIState);
+  struct PCPClient_UI_CBData* data_p =
+    static_cast<struct PCPClient_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p->configuration);
+  ACE_ASSERT (data_p->configuration->streamConfiguration.configuration_->messageAllocator);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
   ACE_ASSERT (iterator != data_p->UIState->builders.end ());
-  ACE_ASSERT (data_p->control);
 
-  GtkStatusbar* statusbar_p =
-    GTK_STATUSBAR (gtk_builder_get_object ((*iterator).second.second,
-                                            ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_STATUSBAR_NAME)));
-  ACE_ASSERT (statusbar_p);
-  gtk_statusbar_push (statusbar_p, 0,
-                      data_p->control->getP ()->presentationURL ().c_str ());
+  // update server port/address
+  GtkSpinButton* spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_SERVER_PORT_NAME)));
+  ACE_ASSERT (spin_button_p);
+  GtkEntry* entry_p =
+    GTK_ENTRY (gtk_builder_get_object ((*iterator).second.second,
+                                       ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ENTRY_SERVER_ADDRESS_NAME)));
+  ACE_ASSERT (entry_p);
+  std::string address = gtk_entry_get_text (entry_p);
+  address += ':';
+  std::ostringstream converter;
+  converter << gtk_spin_button_get_value_as_int (spin_button_p);
+  address += converter.str ();
+  Net_ConnectionConfigurationsIterator_t iterator_3 =
+    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In/Out"));
+  ACE_ASSERT (iterator_3 != data_p->configuration->connectionConfigurations.end ());
+  int result =
+      NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress.set (address.c_str ());
+  if (result == -1)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_INET_Addr::set(\"%s\"): \"%m\", returning\n"),
+                ACE_TEXT (address.c_str ())));
+    return;
+  } // end IF
 
-  GtkDialog* dialog_p =
-    GTK_DIALOG (gtk_builder_get_object ((*iterator).second.second,
-                                        ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_DIALOG_MAIN_NAME)));
-  ACE_ASSERT (dialog_p);
-  GtkWidget* widget_p =
-    gtk_message_dialog_new (GTK_WINDOW (dialog_p),
-                            GTK_DIALOG_DESTROY_WITH_PARENT,
-                            GTK_MESSAGE_INFO,
-                            GTK_BUTTONS_CLOSE,
-                            ACE_TEXT_ALWAYS_CHAR ("Success: \"%s\""),
-                            data_p->control->getP ()->presentationURL ().c_str ());
-  gtk_dialog_run (GTK_DIALOG (widget_p));
-  gtk_widget_destroy (widget_p); widget_p = NULL;
-} // action_presentation_url_activate_cb
+  // retrieve data
+  spin_button_p =
+      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_EXTERNAL_PORT_NAME)));
+  ACE_ASSERT (spin_button_p);
+  entry_p =
+      GTK_ENTRY (gtk_builder_get_object ((*iterator).second.second,
+                                         ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ENTRY_EXTERNAL_ADDRESS_NAME)));
+    ACE_ASSERT (entry_p);
+  address = gtk_entry_get_text (entry_p);
+  address += ':';
+  converter.str (ACE_TEXT_ALWAYS_CHAR (""));
+  converter.clear ();
+  converter << gtk_spin_button_get_value_as_int (spin_button_p);
+  address += converter.str ();
+  ACE_INET_Addr external_address;
+  result = external_address.set (address.c_str ());
+  if (result == -1)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_INET_Addr::set(\"%s\"): \"%m\", returning\n"),
+                ACE_TEXT (address.c_str ())));
+    return;
+  } // end IF
+
+  spin_button_p =
+      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_INTERNAL_PORT_NAME)));
+  ACE_ASSERT (spin_button_p);
+  entry_p =
+      GTK_ENTRY (gtk_builder_get_object ((*iterator).second.second,
+                                         ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ENTRY_INTERNAL_ADDRESS_NAME)));
+    ACE_ASSERT (entry_p);
+  address = gtk_entry_get_text (entry_p);
+  address += ':';
+  converter.str (ACE_TEXT_ALWAYS_CHAR (""));
+  converter.clear ();
+  converter << gtk_spin_button_get_value_as_int (spin_button_p);
+  address += converter.str ();
+  ACE_INET_Addr internal_address;
+  result = internal_address.set (address.c_str ());
+  if (result == -1)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_INET_Addr::set(\"%s\"): \"%m\", returning\n"),
+                ACE_TEXT (address.c_str ())));
+    return;
+  } // end IF
+
+  spin_button_p =
+      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                               ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_REMOTE_PEER_PORT_NAME)));
+  ACE_ASSERT (spin_button_p);
+  entry_p =
+      GTK_ENTRY (gtk_builder_get_object ((*iterator).second.second,
+                                         ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_ENTRY_REMOTE_PEER_ADDRESS_NAME)));
+    ACE_ASSERT (entry_p);
+  address = gtk_entry_get_text (entry_p);
+  address += ':';
+  converter.str (ACE_TEXT_ALWAYS_CHAR (""));
+  converter.clear ();
+  converter << gtk_spin_button_get_value_as_int (spin_button_p);
+  address += converter.str ();
+  ACE_INET_Addr remote_peer_address;
+  result = remote_peer_address.set (address.c_str ());
+  if (result == -1)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_INET_Addr::set(\"%s\"): \"%m\", returning\n"),
+                ACE_TEXT (address.c_str ())));
+    return;
+  } // end IF
+
+  ACE_ASSERT (data_p->session);
+  data_p->session->peer (external_address,
+                         internal_address,
+                         remote_peer_address);
+} // action_peer_activate_cb
+
+void
+action_authenticate_activate_cb (GtkAction* action_in,
+                                 gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::action_authenticate_activate_cb"));
+
+  ACE_UNUSED_ARG (action_in);
+
+  // sanity check(s)
+  ACE_ASSERT (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+    static_cast<struct PCPClient_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p->configuration);
+  ACE_ASSERT (data_p->configuration->streamConfiguration.configuration_->messageAllocator);
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  // retrieve port number
+  GtkSpinButton* spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_SPINBUTTON_SERVER_PORT_NAME)));
+  ACE_ASSERT (spin_button_p);
+  Net_ConnectionConfigurationsIterator_t iterator_3 =
+    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In/Out"));
+  ACE_ASSERT (iterator_3 != data_p->configuration->connectionConfigurations.end ());
+  NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress.set_port_number (static_cast<u_short> (gtk_spin_button_get_value_as_int (spin_button_p)),
+                                                                                                      1); // encode
+
+  ACE_ASSERT (data_p->session);
+  data_p->session->authenticate ();
+} // action_authenticate_activate_cb
+
+void
+action_report_activate_cb (GtkAction* action_in,
+                           gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::action_report_activate_cb"));
+
+  ACE_UNUSED_ARG (action_in);
+  ACE_UNUSED_ARG (userData_in);
+
+  int result = -1;
+
+// *PORTABILITY*: on Windows SIGUSRx are not defined
+// --> use SIGBREAK (21) instead...
+  int signal = 0;
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  signal = SIGBREAK;
+#else
+  signal = SIGUSR1;
+#endif // ACE_WIN32 || ACE_WIN64
+  result = ACE_OS::raise (signal);
+  if (result == -1)
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_OS::raise(\"%S\" (%d)): \"%m\", continuing\n"),
+                signal, signal));
+} // action_report_activate_cb
 
 void
 combobox_interface_changed_cb (GtkComboBox* comboBox_in,
@@ -1347,11 +1285,11 @@ combobox_interface_changed_cb (GtkComboBox* comboBox_in,
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->configuration);
   Net_ConnectionConfigurationsIterator_t iterator_2 =
-    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("Out"));
+    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In/Out"));
   ACE_ASSERT (iterator_2 != data_p->configuration->connectionConfigurations.end ());
 
   GtkTreeIter tree_iterator;
@@ -1380,7 +1318,7 @@ combobox_interface_changed_cb (GtkComboBox* comboBox_in,
 //#endif
   NET_CONFIGURATION_UDP_CAST ((*iterator_2).second)->socketConfiguration.interfaceIdentifier =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-#if COMMON_OS_WIN32_TARGET_PLATFORM(0x0600) // _WIN32_WINNT_VISTA
+#if COMMON_OS_WIN32_TARGET_PLATFORM (0x0600) // _WIN32_WINNT_VISTA
     Common_OS_Tools::StringToGUID (g_value_get_string (&value));
 #else
     g_value_get_string (&value);
@@ -1399,8 +1337,8 @@ combobox_interface_changed_cb (GtkComboBox* comboBox_in,
 //
 //  // sanity check(s)
 //  ACE_ASSERT (userData_in);
-//  struct UPnP_Client_UI_CBData* data_p =
-//      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+//  struct PCPClient_UI_CBData* data_p =
+//      static_cast<struct PCPClient_UI_CBData*> (userData_in);
 //  ACE_ASSERT (data_p->configuration);
 //
 //  data_p->configuration->protocolConfiguration.requestBroadcastReplies =
@@ -1415,8 +1353,8 @@ combobox_interface_changed_cb (GtkComboBox* comboBox_in,
 //
 //  // sanity check(s)
 //  ACE_ASSERT (userData_in);
-//  struct UPnP_Client_UI_CBData* data_p =
-//      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+//  struct PCPClient_UI_CBData* data_p =
+//      static_cast<struct PCPClient_UI_CBData*> (userData_in);
 //  ACE_ASSERT (data_p->configuration);
 //
 //  data_p->configuration->protocolConfiguration.sendRequestOnOffer =
@@ -1436,9 +1374,9 @@ toggleaction_listen_toggled_cb (GtkToggleAction* toggleAction_in,
   } // end IF
 
   // sanity check(s)
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
-  ACE_ASSERT (data_p);
+  ACE_ASSERT (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->configuration);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
@@ -1464,16 +1402,15 @@ toggleaction_listen_toggled_cb (GtkToggleAction* toggleAction_in,
                                             : GTK_STOCK_CONNECT));
 
   bool failed = true;
-  UPnP_Client_SSDP_ConnectionManager_t* connection_manager_p =
-    UPNP_CLIENT_SSDP_CONNECTIONMANAGER_SINGLETON::instance ();
+  PCPClient_ConnectionManager_t* connection_manager_p =
+    PCPCLIENT_CONNECTIONMANAGER_SINGLETON::instance ();
   ACE_ASSERT (connection_manager_p);
   if (start_listening)
   {
-    UPnP_Client_SSDP_ConnectionManager_t::ICONNECTION_T* iconnection_p = NULL;
     // already listening ? --> stop
     if (data_p->configuration->multicastHandle != ACE_INVALID_HANDLE)
     {
-      iconnection_p =
+      PCPClient_ConnectionManager_t::ICONNECTION_T* iconnection_p =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
           connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->multicastHandle));
 #else
@@ -1488,11 +1425,11 @@ toggleaction_listen_toggled_cb (GtkToggleAction* toggleAction_in,
     } // end IF
     if (data_p->configuration->handle != ACE_INVALID_HANDLE)
     {
-      iconnection_p =
+      PCPClient_ConnectionManager_t::ICONNECTION_T* iconnection_p =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-        connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->handle));
+          connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->handle));
 #else
-        connection_manager_p->get (static_cast<Net_ConnectionId_t> (data_p->configuration->handle));
+          connection_manager_p->get (static_cast<Net_ConnectionId_t> (data_p->configuration->handle));
 #endif // ACE_WIN32 || ACE_WIN64
       if (iconnection_p)
       {
@@ -1503,182 +1440,136 @@ toggleaction_listen_toggled_cb (GtkToggleAction* toggleAction_in,
     } // end IF
 
     Net_ConnectionConfigurationsIterator_t iterator_3;
+    PCPClient_IConnection_t* iconnection_p = NULL;
 
-    // *IMPORTANT NOTE*: bind()ing is weird. On Win32 systems, the FIRST bound
-    //                   socket will receive the inbound data. On Linux, it is
-    //                   the LAST...
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-#else
-    if (data_p->configuration->outboundHandle != ACE_INVALID_HANDLE)
-      goto continue_;
-
-    // connect (multicast out)
+    // listen on unicast port
     iterator_3 =
-      data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("Out"));
+      data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In/Out"));
     ACE_ASSERT (iterator_3 != data_p->configuration->connectionConfigurations.end ());
-    if (data_p->configuration->dispatchConfiguration.dispatch == COMMON_EVENT_DISPATCH_REACTOR)
-      data_p->configuration->outboundHandle =
-        Net_Client_Common_Tools::connect<UPnP_Client_OutboundConnector_t> (data_p->connector_out,
-                                                                           *static_cast<UPnP_Client_SSDP_ConnectionConfiguration*> ((*iterator_3).second),
-                                                                           data_p->configuration->userData,
-                                                                           NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress,
-                                                                           true, true);
-    else
-      data_p->configuration->outboundHandle =
-        Net_Client_Common_Tools::connect<UPnP_Client_OutboundAsynchConnector_t> (data_p->asynch_connector_out,
-                                                                                 *static_cast<UPnP_Client_SSDP_ConnectionConfiguration*> ((*iterator_3).second),
-                                                                                 data_p->configuration->userData,
-                                                                                 NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress,
-                                                                                 true, true);
-    if (unlikely (data_p->configuration->outboundHandle == ACE_INVALID_HANDLE))
-    {
-      ACE_DEBUG ((LM_ERROR,
-                  ACE_TEXT ("failed to connect to %s, returning\n"),
-                  ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress).c_str ())));
-      goto continue_2;
-    } // end IF
-    iconnection_p =
-      connection_manager_p->get (static_cast<Net_ConnectionId_t> (data_p->configuration->outboundHandle));
-    ACE_ASSERT (iconnection_p);
-    ACE_DEBUG ((LM_DEBUG,
-                ACE_TEXT ("%u: connected to %s\n"),
-                iconnection_p->id (),
-                ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress).c_str ())));
-    iconnection_p->decrease (); iconnection_p = NULL;
-continue_:
-#endif // ACE_WIN32 || ACE_WIN64
-
-    // connect (unicast in)
-    iterator_3 =
-      data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In"));
-    ACE_ASSERT (iterator_3 != data_p->configuration->connectionConfigurations.end ());
-    if (data_p->configuration->dispatchConfiguration.dispatch == COMMON_EVENT_DISPATCH_REACTOR)
+    if (data_p->configuration->dispatch == COMMON_EVENT_DISPATCH_REACTOR)
       data_p->configuration->handle =
-        Net_Client_Common_Tools::connect<UPnP_Client_InboundConnector_t> (data_p->connector,
-                                                                          *static_cast<UPnP_Client_SSDP_ConnectionConfiguration*> ((*iterator_3).second),
-                                                                          data_p->configuration->userData,
-                                                                          NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress,
-                                                                          true,
-                                                                          false);
+        Net_Client_Common_Tools::connect<PCPClient_UnicastConnector_t> (data_p->connector,
+                                                                        *static_cast<PCPClient_ConnectionConfiguration*> ((*iterator_3).second),
+                                                                        data_p->configuration->userData,
+                                                                        NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress,
+                                                                        true,
+                                                                        false);
     else
       data_p->configuration->handle =
-        Net_Client_Common_Tools::connect<UPnP_Client_InboundAsynchConnector_t> (data_p->asynch_connector,
-                                                                                *static_cast<UPnP_Client_SSDP_ConnectionConfiguration*> ((*iterator_3).second),
-                                                                                data_p->configuration->userData,
-                                                                                NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress,
-                                                                                true,
-                                                                                false);
+        Net_Client_Common_Tools::connect<PCPClient_UnicastAsynchConnector_t> (data_p->asynch_connector,
+                                                                              *static_cast<PCPClient_ConnectionConfiguration*> ((*iterator_3).second),
+                                                                              data_p->configuration->userData,
+                                                                              NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress,
+                                                                              true,
+                                                                              false);
     if (unlikely (data_p->configuration->handle == ACE_INVALID_HANDLE))
     {
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("failed to connect to %s, returning\n"),
                   ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress).c_str ())));
-      goto continue_2;
+      goto continue_;
     } // end IF
+    iconnection_p =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-    ACE_DEBUG ((LM_DEBUG,
-                ACE_TEXT ("0x%@: opened UDP socket: %s\n"),
-                data_p->configuration->handle,
-                ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress).c_str ())));
+      connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->handle));
 #else
-    ACE_DEBUG ((LM_DEBUG,
-                ACE_TEXT ("%d: opened UDP socket: %s\n"),
-                data_p->configuration->handle,
-                ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress).c_str ())));
+      connection_manager_p->get (static_cast<Net_ConnectionId_t> (data_p->configuration->handle));
 #endif // ACE_WIN32 || ACE_WIN64
+    ACE_ASSERT (iconnection_p);
+    ACE_DEBUG ((LM_DEBUG,
+                ACE_TEXT ("%d: listening to (UDP) %s\n"),
+                iconnection_p->id (),
+                ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress).c_str ())));
+    if (!data_p->session)
+    {
+      ACE_NEW_NORETURN (data_p->session,
+                        PCP_Session_t ());
+    } // end IF
+    ACE_ASSERT (data_p->session);
+    data_p->session->initialize (*static_cast<PCPClient_ConnectionConfiguration*> ((*iterator_3).second),
+                                 iconnection_p);
+    iconnection_p->decrease (); iconnection_p = NULL;
 
-    // connect (multicast in)
+    // listen on multicast port
     iterator_3 =
       data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In_2"));
     ACE_ASSERT (iterator_3 != data_p->configuration->connectionConfigurations.end ());
-    if (data_p->configuration->dispatchConfiguration.dispatch == COMMON_EVENT_DISPATCH_REACTOR)
+    if (data_p->configuration->dispatch == COMMON_EVENT_DISPATCH_REACTOR)
       data_p->configuration->multicastHandle =
-        Net_Client_Common_Tools::connect (data_p->connector_mcast,
-                                          *static_cast<UPnP_Client_SSDP_ConnectionConfiguration*> ((*iterator_3).second),
-                                          data_p->configuration->userData,
-                                          NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress,
-                                          true, false);
+        Net_Client_Common_Tools::connect<PCPClient_McastConnector_t> (data_p->connector_mcast,
+                                                                      *static_cast<PCPClient_ConnectionConfiguration*> ((*iterator_3).second),
+                                                                      data_p->configuration->userData,
+                                                                      NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress,
+                                                                      true,
+                                                                      false);
     else
       data_p->configuration->multicastHandle =
-        Net_Client_Common_Tools::connect<UPnP_Client_InboundAsynchConnectorMcast_t> (data_p->asynch_connector_mcast,
-                                                                                     *static_cast<UPnP_Client_SSDP_ConnectionConfiguration*> ((*iterator_3).second),
-                                                                                     data_p->configuration->userData,
-                                                                                     NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress,
-                                                                                     true, false);
+        Net_Client_Common_Tools::connect<PCPClient_McastAsynchConnector_t> (data_p->asynch_connector_mcast,
+                                                                            *static_cast<PCPClient_ConnectionConfiguration*> ((*iterator_3).second),
+                                                                            data_p->configuration->userData,
+                                                                            NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress,
+                                                                            true,
+                                                                            false);
     if (unlikely (data_p->configuration->multicastHandle == ACE_INVALID_HANDLE))
     {
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("failed to connect to %s, returning\n"),
                   ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress).c_str ())));
-      goto continue_2;
-    } // end IF
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-    ACE_DEBUG ((LM_DEBUG,
-                ACE_TEXT ("0x%@: opened UDP socket: %s\n"),
-                data_p->configuration->multicastHandle,
-                ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress).c_str ())));
-#else
-    ACE_DEBUG ((LM_DEBUG,
-                ACE_TEXT ("%d: opened UDP socket: %s\n"),
-                data_p->configuration->multicastHandle,
-                ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress).c_str ())));
-#endif // ACE_WIN32 || ACE_WIN64
-
-#if defined (ACE_WIN32) || defined (ACE_WIN64)
-    if (data_p->configuration->outboundHandle != ACE_INVALID_HANDLE)
-      goto continue_3;
-
-    // connect (multicast out)
-    iterator_3 =
-      data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("Out"));
-    ACE_ASSERT (iterator_3 != data_p->configuration->connectionConfigurations.end ());
-    if (data_p->configuration->dispatchConfiguration.dispatch == COMMON_EVENT_DISPATCH_REACTOR)
-      data_p->configuration->outboundHandle =
-        Net_Client_Common_Tools::connect<UPnP_Client_OutboundConnector_t> (data_p->connector_out,
-                                                                           *static_cast<UPnP_Client_SSDP_ConnectionConfiguration*> ((*iterator_3).second),
-                                                                           data_p->configuration->userData,
-                                                                           NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress,
-                                                                           true, true);
-    else
-      data_p->configuration->outboundHandle =
-        Net_Client_Common_Tools::connect<UPnP_Client_OutboundAsynchConnector_t> (data_p->asynch_connector_out,
-                                                                                 *static_cast<UPnP_Client_SSDP_ConnectionConfiguration*> ((*iterator_3).second),
-                                                                                 data_p->configuration->userData,
-                                                                                 NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress,
-                                                                                 true, true);
-    if (unlikely (data_p->configuration->outboundHandle == ACE_INVALID_HANDLE))
-    {
-      ACE_DEBUG ((LM_ERROR,
-                  ACE_TEXT ("failed to connect to %s, returning\n"),
-                  ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress).c_str ())));
-      goto continue_2;
+      goto continue_;
     } // end IF
     iconnection_p =
-      connection_manager_p->get (static_cast<Net_ConnectionId_t> (data_p->configuration->outboundHandle));
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+      connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->multicastHandle));
+#else
+      connection_manager_p->get (static_cast<Net_ConnectionId_t> (data_p->configuration->multicastHandle));
+#endif // ACE_WIN32 || ACE_WIN64
     ACE_ASSERT (iconnection_p);
     ACE_DEBUG ((LM_DEBUG,
-                ACE_TEXT ("%u: connected to %s\n"),
+                ACE_TEXT ("%d: listening to (UDP) %s\n"),
                 iconnection_p->id (),
-                ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.peerAddress).c_str ())));
-    iconnection_p->decrease ();
-continue_3:
-#endif // ACE_WIN32 || ACE_WIN64
+                ACE_TEXT (Net_Common_Tools::IPAddressToString (NET_CONFIGURATION_UDP_CAST ((*iterator_3).second)->socketConfiguration.listenAddress).c_str ())));
+    iconnection_p->decrease (); iconnection_p = NULL;
 
     failed = false;
 
-continue_2:
+continue_:
     if (unlikely (failed))
       goto error;
 
     // step3: start progress reporting
-    start_progress_reporting (userData_in);
+    GtkProgressBar* progressbar_p =
+        GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
+                                                  ACE_TEXT_ALWAYS_CHAR (TEST_U_UI_GTK_PROGRESSBAR_NAME)));
+    ACE_ASSERT (progressbar_p);
+    gtk_widget_set_sensitive (GTK_WIDGET (progressbar_p), TRUE);
+
+    ACE_ASSERT (!data_p->progressData.eventSourceId);
+    { ACE_GUARD (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock);
+      data_p->progressData.eventSourceId =
+        //g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, // _LOW doesn't work (on Win32)
+        //                 idle_update_progress_cb,
+        //                 &data_p->progressData,
+        //                 NULL);
+          g_timeout_add_full (G_PRIORITY_DEFAULT_IDLE,                          // _LOW doesn't work (on Win32)
+                              TEST_U_UI_GTK_PROGRESSBAR_UPDATE_INTERVAL, // ms (?)
+                              idle_update_progress_cb,
+                              &data_p->progressData,
+                              NULL);
+      if (data_p->progressData.eventSourceId > 0)
+        data_p->UIState->eventSourceIds.insert (data_p->progressData.eventSourceId);
+      else
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to g_timeout_add_full(idle_update_target_progress_cb): \"%m\", returning\n")));
+        return;
+      } // end IF
+    } // end lock scope
   } // end IF
   else
   {
-    UPnP_Client_SSDP_ConnectionManager_t::ICONNECTION_T* iconnection_p = NULL;
     if (data_p->configuration->multicastHandle != ACE_INVALID_HANDLE)
     {
-      iconnection_p =
+      PCPClient_ConnectionManager_t::ICONNECTION_T* iconnection_p =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
         connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->multicastHandle));
 #else
@@ -1693,7 +1584,7 @@ continue_2:
     } // end IF
     if (data_p->configuration->handle != ACE_INVALID_HANDLE)
     {
-      iconnection_p =
+      PCPClient_ConnectionManager_t::ICONNECTION_T* iconnection_p =
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
         connection_manager_p->get (reinterpret_cast<Net_ConnectionId_t> (data_p->configuration->handle));
 #else
@@ -1708,7 +1599,7 @@ continue_2:
     } // end IF
 
     // stop progress reporting
-    if (data_p->progressData.eventSourceId)
+    ACE_ASSERT (data_p->progressData.eventSourceId);
     { ACE_GUARD (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock);
       if (!g_source_remove (data_p->progressData.eventSourceId))
         ACE_DEBUG ((LM_ERROR,
@@ -1742,8 +1633,8 @@ spinbutton_server_port_value_changed_cb (GtkSpinButton* spinButton_in,
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-    static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+    static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->UIState);
 
   // sanity check(s)
@@ -1753,7 +1644,7 @@ spinbutton_server_port_value_changed_cb (GtkSpinButton* spinButton_in,
   unsigned short port_number =
     static_cast<unsigned short> (gtk_spin_button_get_value_as_int (spinButton_in));
   Net_ConnectionConfigurationsIterator_t iterator_2 =
-    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("Out"));
+    data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("In/Out"));
   ACE_ASSERT (iterator_2 != data_p->configuration->connectionConfigurations.end ());
   NET_CONFIGURATION_UDP_CAST ((*iterator_2).second)->socketConfiguration.peerAddress.set_port_number (port_number,
                                                                                                       1);
@@ -1771,8 +1662,8 @@ button_clear_clicked_cb (GtkButton* button_in,
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->UIState);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
@@ -1800,8 +1691,8 @@ button_about_clicked_cb (GtkButton* button_in,
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->UIState);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
@@ -1834,8 +1725,8 @@ button_quit_clicked_cb (GtkButton* button_in,
   ACE_UNUSED_ARG (button_in);
 
   // sanity check(s)
-  struct UPnP_Client_UI_CBData* data_p =
-    static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+    static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p);
   ACE_ASSERT (data_p->UIState);
 
@@ -1882,8 +1773,8 @@ textview_size_allocate_cb (GtkWidget* widget_in,
 
   // sanity check(s)
   ACE_ASSERT (userData_in);
-  struct UPnP_Client_UI_CBData* data_p =
-      static_cast<struct UPnP_Client_UI_CBData*> (userData_in);
+  struct PCPClient_UI_CBData* data_p =
+      static_cast<struct PCPClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p->UIState);
   Common_UI_GTK_BuildersIterator_t iterator =
     data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));

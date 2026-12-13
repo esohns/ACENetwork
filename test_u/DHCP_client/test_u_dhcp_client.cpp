@@ -86,7 +86,7 @@
 #include "dhcp_defines.h"
 
 #if defined (GTK_SUPPORT)
-#include "test_u_callbacks.h"
+#include "test_u_gtk_callbacks.h"
 #endif // GTK_SUPPORT
 
 #include "test_u_common.h"

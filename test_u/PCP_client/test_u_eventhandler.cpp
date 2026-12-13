@@ -32,14 +32,12 @@
 #include "common_ui_gtk_manager_common.h"
 #endif // GTK_SUPPORT
 
-//#include "stream_session_message_base.h"
-
 #include "net_macros.h"
 
 #include "pcp_tools.h"
 
 #if defined (GTK_SUPPORT)
-#include "test_u_callbacks.h"
+#include "test_u_gtk_callbacks.h"
 #endif // GTK_SUPPORT
 #include "test_u_defines.h"
 

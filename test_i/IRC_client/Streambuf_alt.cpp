@@ -19,24 +19,12 @@
 ***************************************************************************/
 #include "stdafx.h"
 
-//#ifndef ACE_STREAMBUF_ALT_CPP
-//#define ACE_STREAMBUF_ALT_CPP
-
 #include "Streambuf_alt.h"
 
 #  include "ace/Global_Macros.h"
 #  include "ace/iosfwd.h"
 #  include "ace/OS_NS_errno.h"
 #  include "ace/OS_Memory.h"
-
-//#if !defined (ACE_LACKS_PRAGMA_ONCE)
-//# pragma once
-//#endif /* ACE_LACKS_PRAGMA_ONCE */
-
-//#if !defined (__ACE_INLINE__)
-////#include "ace/IOStream_T.inl"
-//#include "Streambuf_alt.inl"
-//#endif /* !__ACE_INLINE__ */
 
 ///////////////////////////////////////////////////////////////////////////
 
@@ -112,8 +100,6 @@
   // function will be invoked by the first >>.  Since it returns
   // a myiostream&, the second >> will be invoked as desired.  */
 
-ACE_BEGIN_VERSIONED_NAMESPACE_DECL
-
 ACE_HANDLE
 ACE_Streambuf_alt::get_handle (void)
 {
@@ -121,14 +107,14 @@ ACE_Streambuf_alt::get_handle (void)
 }
 
 ACE_Time_Value*
-ACE_Streambuf_alt::recv_timeout (ACE_Time_Value *tv)
+ACE_Streambuf_alt::recv_timeout (ACE_Time_Value* tv)
 {
-  ACE_Time_Value * rval = recv_timeout_;
+  ACE_Time_Value* rval = recv_timeout_;
   if (tv)
-    {
-      recv_timeout_value_ = *tv;
-      recv_timeout_ = &recv_timeout_value_;
-    }
+  {
+    recv_timeout_value_ = *tv;
+    recv_timeout_ = &recv_timeout_value_;
+  }
   else
     recv_timeout_ = 0;
 
@@ -148,91 +134,91 @@ ACE_Streambuf_alt::underflow (void)
   // operation has been attempted on the stream.
 
   if (!this->base ())
-    {
-      // Set base () to use our private read buffer.  The arguments are:
-      //        beginning of the buffer (base ())
-      //        one-beyond the end of the buffer (ebase ())
-      //        should base () be deleted on destruction
-      //
-      // We have to say "no" to the third parameter because we want to
-      // explicitly handle deletion of the TWO buffers at destruction.
+  {
+    // Set base () to use our private read buffer.  The arguments are:
+    //        beginning of the buffer (base ())
+    //        one-beyond the end of the buffer (ebase ())
+    //        should base () be deleted on destruction
+    //
+    // We have to say "no" to the third parameter because we want to
+    // explicitly handle deletion of the TWO buffers at destruction.
 
-      setb (this->eback_saved_,
-            this->eback_saved_ + streambuf_size_, 0);
+    setb (this->eback_saved_,
+          this->eback_saved_ + streambuf_size_, 0);
 
-      // Remember that we are now in getMode.  This will help us if
-      // we're called prior to a mode change as well as helping us
-      // when the mode does change.
-      this->cur_mode_ = this->get_mode_;
-      // Using the new values for base (), initialize the get area.
-      // This simply sets eback (), gptr () and egptr () described
-      // earlier.
-      setg (base (), base (), base ());
+    // Remember that we are now in getMode.  This will help us if
+    // we're called prior to a mode change as well as helping us
+    // when the mode does change.
+    this->cur_mode_ = this->get_mode_;
+    // Using the new values for base (), initialize the get area.
+    // This simply sets eback (), gptr () and egptr () described
+    // earlier.
+    setg (base (), base (), base ());
 
-      // Set the put buffer such that puts will be disabled.  Any
-      // attempt to put data will now cause overflow to be invoked.
-      setp (0, 0);
-    }
+    // Set the put buffer such that puts will be disabled.  Any
+    // attempt to put data will now cause overflow to be invoked.
+    setp (0, 0);
+  }
   else  // base () has been initialized already...
+  {
+    // If we are in put_mode_ now, then it is time to switch to get_mode_
+    //
+    // 1. get rid of any pending output
+    // 2. rearrange base () to use our half of the buffer
+    // 3. reset the mode
+    //
+    if (this->cur_mode_ == this->put_mode_)
     {
-      // If we are in put_mode_ now, then it is time to switch to get_mode_
-      //
-      // 1. get rid of any pending output
-      // 2. rearrange base () to use our half of the buffer
-      // 3. reset the mode
-      //
-      if (this->cur_mode_ == this->put_mode_)
-        {
-          // Dump any pending output to the peer.  This is not really
-          // necessary because of the dual-buffer arrangement we've
-          // set up but intuitively it makes sense to send the pending
-          // data before we request data since the peer will probably
-          // need what we're sending before it can respond.
-          if (out_waiting () && syncout () == EOF)
-            return EOF;
+      // Dump any pending output to the peer.  This is not really
+      // necessary because of the dual-buffer arrangement we've
+      // set up but intuitively it makes sense to send the pending
+      // data before we request data since the peer will probably
+      // need what we're sending before it can respond.
+      if (out_waiting () && syncout () == EOF)
+        return EOF;
 
-          if( ! pbase() )
-            {
-              delete [] pbase_saved_;
-              (void) reset_put_buffer();
-            }
-          else
-            {
-              // We're about to disable put mode but before we do
-              // that, we want to preserve it's state.
-              this->pbase_saved_ = pbase ();
-              this->pptr_saved_  = pptr ();
-              this->epptr_saved_ = epptr ();
-            }
+      if (!pbase())
+      {
+        delete [] pbase_saved_;
+        (void) reset_put_buffer();
+      }
+      else
+      {
+        // We're about to disable put mode but before we do
+        // that, we want to preserve it's state.
+        this->pbase_saved_ = pbase ();
+        this->pptr_saved_  = pptr ();
+        this->epptr_saved_ = epptr ();
+      }
 
-          // Disable put mode as described in the constructor.
-          setp (0, 0);
+      // Disable put mode as described in the constructor.
+      setp (0, 0);
 
-          // Like the case where base () is false, we now point base
-          // () to use our private get buffer.
-          setb (this->eback_saved_,
-                this->eback_saved_ + streambuf_size_,
-                0);
+      // Like the case where base () is false, we now point base
+      // () to use our private get buffer.
+      setb (this->eback_saved_,
+            this->eback_saved_ + streambuf_size_,
+            0);
 
-          // And restore the previous state of the get pointers.
+      // And restore the previous state of the get pointers.
 
-          setg (this->eback_saved_, this->gptr_saved_,
-                this->egptr_saved_);
+      setg (this->eback_saved_, this->gptr_saved_,
+            this->egptr_saved_);
 
-          // Finally, set our mode so that we don't get back into this
-          // if () and so that overflow can operate correctly.
-          cur_mode_ = get_mode_;
-        }
-
-      // There could be data in the input buffer if we switched to put
-      // mode before reading everything.  In that case, we take this
-      // opportunity to feed it back to the iostream.
-      if (in_avail ())
-        // Remember that we return an int so that we can give back
-        // EOF.  The explicit cast prevents us from returning a signed
-        // char when we're not returning EOF.
-        return (u_char) *gptr ();
+      // Finally, set our mode so that we don't get back into this
+      // if () and so that overflow can operate correctly.
+      cur_mode_ = get_mode_;
     }
+
+    // There could be data in the input buffer if we switched to put
+    // mode before reading everything.  In that case, we take this
+    // opportunity to feed it back to the iostream.
+    if (in_avail ())
+      // Remember that we return an int so that we can give back
+      // EOF.  The explicit cast prevents us from returning a signed
+      // char when we're not returning EOF.
+      return (u_char) *gptr ();
+  }
 
   // We really shouldn't be here unless there is a lack of data in the
   // read buffer.  So... go get some more data from the peer.
@@ -243,12 +229,12 @@ ACE_Streambuf_alt::underflow (void)
   // that case, we can do no more input.
 
   if (EOF == result)
-    {
-      // Disable ourselves and return failure to the iostream.  That
-      // should result in a call to have oursleves closed.
-      setg (0, 0, 0);
-      return EOF;
-    }
+  {
+    // Disable ourselves and return failure to the iostream.  That
+    // should result in a call to have oursleves closed.
+    setg (0, 0, 0);
+    return EOF;
+  }
 
   // Return the next available character in the input buffer.  Again,
   // we protect against sign extension.
@@ -267,82 +253,81 @@ ACE_Streambuf_alt::overflow (int c)
     return EOF;
 
   if (!base ())
-    {
-      // Set base () to use put's private buffer.
-      //
-      setb (this->pbase_saved_,
-            this->pbase_saved_ + streambuf_size_, 0);
+  {
+    // Set base () to use put's private buffer.
+    //
+    setb (this->pbase_saved_,
+          this->pbase_saved_ + streambuf_size_, 0);
 
-      // Set the mode for optimization.
-      this->cur_mode_ = this->put_mode_;
-      // Set the put area using the new base () values.
+    // Set the mode for optimization.
+    this->cur_mode_ = this->put_mode_;
+    // Set the put area using the new base () values.
+    setp (base (), ebuf ());
+
+    // Disable the get area.
+    setg (0, 0, 0);
+  }
+  else  // We're already reading or writing
+  {
+    // If we're coming out of get mode...
+    if (this->cur_mode_ == this->get_mode_)
+    {
+      // --> JCEJ 6/6/98
+      if (! eback())
+      {
+        /* Something has happened to cause the streambuf
+            to get rid of our get area.
+            We could probably do this a bit cleaner but
+            this method is sure to cleanup the bits and
+            pieces.
+        */
+        delete [] eback_saved_;
+        (void) reset_get_buffer();
+      }
+      else
+      {
+        // Save the current get mode values
+        this->eback_saved_ = eback ();
+        this->gptr_saved_  = gptr ();
+        this->egptr_saved_ = egptr ();
+      }
+      // <-- JCEJ 6/6/98
+
+      // then disable the get buffer
+      setg (0, 0, 0);
+
+      // Reconfigure base () and restore the put pointers.
+      setb (pbase_saved_, pbase_saved_ + streambuf_size_, 0);
       setp (base (), ebuf ());
 
-      // Disable the get area.
-      setg (0, 0, 0);
+      // Save the new mode.
+      this->cur_mode_ = this->put_mode_;
     }
-  else  // We're already reading or writing
-    {
-      // If we're coming out of get mode...
-      if (this->cur_mode_ == this->get_mode_)
-        {
-          // --> JCEJ 6/6/98
-          if (! eback())
-            {
-              /* Something has happened to cause the streambuf
-                 to get rid of our get area.
-                 We could probably do this a bit cleaner but
-                 this method is sure to cleanup the bits and
-                 pieces.
-              */
-              delete [] eback_saved_;
-              (void) reset_get_buffer();
-            }
-          else
-            {
-              // Save the current get mode values
-              this->eback_saved_ = eback ();
-              this->gptr_saved_  = gptr ();
-              this->egptr_saved_ = egptr ();
-            }
-          // <-- JCEJ 6/6/98
 
-          // then disable the get buffer
-          setg (0, 0, 0);
+    // If there is output to be flushed, do so now.  We shouldn't
+    // get here unless this is the case...
 
-          // Reconfigure base () and restore the put pointers.
-          setb (pbase_saved_, pbase_saved_ + streambuf_size_, 0);
-          setp (base (), ebuf ());
-
-          // Save the new mode.
-          this->cur_mode_ = this->put_mode_;
-        }
-
-      // If there is output to be flushed, do so now.  We shouldn't
-      // get here unless this is the case...
-
-      if (out_waiting () && EOF == syncout ())
-        return EOF;
-    }
+    if (out_waiting () && EOF == syncout ())
+      return EOF;
+  }
 
   // If we're not putting EOF, then we have to deal with the character
   // that is being put.  Perhaps we should do something special with EOF???
 
   if (c != EOF)
-    {
-      // We've already written any data that may have been in the
-      // buffer, so we're guaranteed to have room in the buffer for
-      // this new information.  So... we add it to the buffer and
-      // adjust our 'next' pointer acordingly.
-      *pptr () = (char) c;
-      pbump (1);
-    }
+  {
+    // We've already written any data that may have been in the
+    // buffer, so we're guaranteed to have room in the buffer for
+    // this new information.  So... we add it to the buffer and
+    // adjust our 'next' pointer acordingly.
+    *pptr () = (char) c;
+    pbump (1);
+  }
 
   return 0;
 }
 
 // syncin
-
 int
 ACE_Streambuf_alt::syncin (void)
 {
@@ -353,7 +338,6 @@ ACE_Streambuf_alt::syncin (void)
 }
 
 // syncout
-
 int
 ACE_Streambuf_alt::syncout (void)
 {
@@ -386,7 +370,6 @@ ACE_Streambuf_alt::sync (void)
 }
 
 // flushbuf
-
 int
 ACE_Streambuf_alt::flushbuf (void)
 {
@@ -456,11 +439,11 @@ ACE_Streambuf_alt::get_one_byte (void)
   // to block but I like this better.)
 
   if (this->recv_n (base (), 1, MSG_PEEK, this->recv_timeout_) != 1)
-    {
-      if (errno == ETIME)
-        this->timeout_ = 1;
-      return EOF;
-    }
+  {
+    if (errno == ETIME)
+      this->timeout_ = 1;
+    return EOF;
+  }
 
   return 1;
 }
@@ -487,11 +470,11 @@ ACE_Streambuf_alt::fillbuf (void)
   // error.
 
   if (bc < 0)
-    {
-      if (errno == ETIME)
-        this->timeout_ = 1;
-      return EOF;
-    }
+  {
+    if (errno == ETIME)
+      this->timeout_ = 1;
+    return EOF;
+  }
 
   // Move the get pointer to reflect the number of bytes we just read.
 
@@ -503,13 +486,13 @@ ACE_Streambuf_alt::fillbuf (void)
 
 ACE_Streambuf_alt::ACE_Streambuf_alt (u_int streambuf_size,
                                       int io_mode)
-  : eback_saved_ (0),  // to avoid Purify UMR
-    pbase_saved_ (0),  // to avoid Purify UMR
-    get_mode_ (1),
-    put_mode_ (2),
-    mode_ (io_mode),
-    streambuf_size_ (streambuf_size),
-    recv_timeout_ (0)
+ : eback_saved_ (NULL),  // to avoid Purify UMR
+   pbase_saved_ (NULL),  // to avoid Purify UMR
+   get_mode_ (1),
+   put_mode_ (2),
+   mode_ (io_mode),
+   streambuf_size_ (streambuf_size),
+   recv_timeout_ (NULL)
 {
  (void)reset_get_buffer ();
  (void)reset_put_buffer ();
@@ -579,11 +562,11 @@ ACE_Streambuf_alt::reset_get_buffer (char* newBuffer,
   // of our read-dedicated buffer.
   //
   if (newBuffer)
-    {
-      if (streambuf_size_ != _streambuf_size)
-        return 0;
-      this->eback_saved_ = newBuffer;
-    }
+  {
+    if (streambuf_size_ != _streambuf_size)
+      return 0;
+    this->eback_saved_ = newBuffer;
+  }
   else
     ACE_NEW_RETURN (this->eback_saved_,
                     char[streambuf_size_],
@@ -627,11 +610,11 @@ ACE_Streambuf_alt::reset_put_buffer (char* newBuffer,
   // these three pointers.
   //
   if (newBuffer)
-    {
-      if (streambuf_size_ != _streambuf_size)
-        return 0;
-      this->pbase_saved_ = newBuffer;
-    }
+  {
+    if (streambuf_size_ != _streambuf_size)
+      return 0;
+    this->pbase_saved_ = newBuffer;
+  }
   else
     ACE_NEW_RETURN (this->pbase_saved_,
                     char[streambuf_size_],
@@ -680,7 +663,3 @@ ACE_Streambuf_alt::timeout (void)
   this->timeout_ = 0;
   return rval;
 }
-
-ACE_END_VERSIONED_NAMESPACE_DECL
-
-//#endif /* ACE_STREAMBUF_ALT_CPP */

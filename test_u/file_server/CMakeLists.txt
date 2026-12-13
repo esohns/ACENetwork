@@ -7,6 +7,7 @@ endif (UNIX)
 
 get_filename_component (BUILD_PATH ${CMAKE_CURRENT_BINARY_DIR}/../.. REALPATH)
 get_filename_component (BUILD_PATH_SUFFIX ${BUILD_PATH} NAME)
+
 find_package (Common
               REQUIRED
               CONFIG
@@ -95,8 +96,8 @@ set (${EXECUTABLE}_SRCS
 if (GTK_SUPPORT)
  set (${EXECUTABLE}_SRCS
       ${${EXECUTABLE}_SRCS}
-      test_u_callbacks.cpp
-      test_u_callbacks.h)
+      test_u_gtk_callbacks.cpp
+      test_u_gtk_callbacks.h)
 # elseif (WXWIDGETS_USE)
 #  set (${EXECUTABLE}_SRCS
 #       ${${EXECUTABLE}_SRCS})
@@ -110,7 +111,7 @@ add_executable (${EXECUTABLE}
 set_property (TARGET ${EXECUTABLE} PROPERTY FOLDER "test_u")
 if (WIN32 AND NOT BUILD_TEST_U)
  set_target_properties (${EXECUTABLE} PROPERTIES EXCLUDE_FROM_DEFAULT_BUILD TRUE)
-endif ()
+endif (WIN32 AND NOT BUILD_TEST_U)
 
 #add_dependencies (${EXECUTABLE} ACE)
 

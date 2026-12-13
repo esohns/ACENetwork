@@ -35,7 +35,7 @@
 #include "net_macros.h"
 
 #if defined (GTK_SUPPORT)
-#include "test_u_callbacks_2.h"
+#include "test_u_gtk_callbacks_2.h"
 #endif // GTK_SUPPORT
 
 Test_U_EventHandler_2::Test_U_EventHandler_2 (struct ClientServer_UI_CBData* CBData_in)

@@ -1,0 +1,1263 @@
+/***************************************************************************
+ *   Copyright (C) 2009 by Erik Sohns   *
+ *   erik.sohns@web.de   *
+ *                                                                         *
+ *   This program is free software; you can redistribute it and/or modify  *
+ *   it under the terms of the GNU General Public License as published by  *
+ *   the Free Software Foundation; either version 2 of the License, or     *
+ *   (at your option) any later version.                                   *
+ *                                                                         *
+ *   This program is distributed in the hope that it will be useful,       *
+ *   but WITHOUT ANY WARRANTY; without even the implied warranty of        *
+ *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the         *
+ *   GNU General Public License for more details.                          *
+ *                                                                         *
+ *   You should have received a copy of the GNU General Public License     *
+ *   along with this program; if not, write to the                         *
+ *   Free Software Foundation, Inc.,                                       *
+ *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
+ ***************************************************************************/
+#include "stdafx.h"
+
+#include "test_u_gtk_callbacks_2.h"
+
+#include "ace/Log_Msg.h"
+#include "ace/Synch_Traits.h"
+
+#include "common_timer_manager.h"
+
+#include "common_ui_gtk_common.h"
+#include "common_ui_gtk_defines.h"
+#include "common_ui_gtk_manager_common.h"
+#include "common_ui_gtk_tools.h"
+
+#include "net_defines.h"
+#include "net_macros.h"
+
+#include "test_u_connection_manager_common.h"
+#include "test_u_message.h"
+#include "test_u_sessionmessage.h"
+#include "test_u_stream.h"
+
+#include "net_client_common.h"
+#include "net_client_server_defines.h"
+#include "net_client_signalhandler.h"
+#include "net_client_timeouthandler.h"
+
+#include "net_server_common.h"
+
+gboolean
+idle_finalize_UI_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_finalize_UI_cb"));
+
+  // leave GTK
+  gtk_main_quit ();
+
+  return G_SOURCE_REMOVE;
+}
+
+gboolean
+idle_update_log_display_cb (gpointer userData_in)
+{
+  STREAM_TRACE (ACE_TEXT ("::idle_update_log_display_cb"));
+
+  // sanity check(s)
+  struct Test_U_GTK_CBData* data_p =
+    static_cast<struct Test_U_GTK_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->UIState);
+  Common_UI_GTK_BuildersConstIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  GtkTextView* view_p =
+    GTK_TEXT_VIEW (gtk_builder_get_object ((*iterator).second.second,
+                                           ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_TEXTVIEW_NAME)));
+  ACE_ASSERT (view_p);
+  GtkTextBuffer* buffer_p = gtk_text_view_get_buffer (view_p);
+  ACE_ASSERT (buffer_p);
+
+  GtkTextIter text_iterator;
+  gtk_text_buffer_get_end_iter (buffer_p,
+                                &text_iterator);
+
+  gchar* string_p = NULL;
+  { ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->logQueueLock, G_SOURCE_REMOVE);
+    while (!data_p->UIState->logQueue.empty ())
+    {
+      // step1: convert text
+      string_p = Common_UI_GTK_Tools::localeToUTF8 (data_p->UIState->logQueue.front ());
+      if (!string_p)
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to Common_UI_GTK_Tools::localeToUTF8(\"%s\"), aborting\n"),
+                    ACE_TEXT (data_p->UIState->logQueue.front ().c_str ())));
+        return G_SOURCE_REMOVE;
+      } // end IF
+
+      // step2: display text
+      gtk_text_buffer_insert (buffer_p,
+                              &text_iterator,
+                              string_p,
+                              -1);
+
+      // clean up
+      g_free (string_p); string_p = NULL;
+
+      data_p->UIState->logQueue.pop_front ();
+    } // end WHILE
+  } // end lock scope
+
+  // step3: scroll the view accordingly
+//  // move the iterator to the beginning of line, so it doesn't scroll
+//  // in horizontal direction
+//  gtk_text_iter_set_line_offset (&text_iterator, 0);
+
+//  // ...and place the mark at iter. The mark will stay there after insertion
+//  // because it has "right" gravity
+//  GtkTextMark* text_mark_p =
+//      gtk_text_buffer_get_mark (buffer_p,
+//                                ACE_TEXT_ALWAYS_CHAR (TEST_I_STREAM_UI_GTK_SCROLLMARK_NAME));
+////  gtk_text_buffer_move_mark (buffer_p,
+////                             text_mark_p,
+////                             &text_iterator);
+
+//  // scroll the mark onscreen
+//  gtk_text_view_scroll_mark_onscreen (view_p,
+//                                      text_mark_p);
+  //GtkAdjustment* adjustment_p =
+  //    GTK_ADJUSTMENT (gtk_builder_get_object ((*iterator).second.second,
+  //                                            ACE_TEXT_ALWAYS_CHAR (TEST_I_STREAM_UI_GTK_ADJUSTMENT_NAME)));
+  //ACE_ASSERT (adjustment_p);
+  //gtk_adjustment_set_value (adjustment_p,
+  //                          adjustment_p->upper - adjustment_p->page_size));
+
+  return G_SOURCE_CONTINUE;
+}
+
+gboolean
+idle_update_info_display_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_update_info_display_cb"));
+
+  // sanity check(s)
+  struct Test_U_GTK_CBData* data_p =
+    static_cast<struct Test_U_GTK_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->UIState);
+
+  GtkSpinButton* spin_button_p = NULL;
+  bool is_session_message = false;
+  enum Common_UI_EventType* event_p = NULL;
+  int result = -1;
+  enum Common_UI_EventType event_e = COMMON_UI_EVENT_INVALID;
+
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  // sanity check(s)
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  { ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock, G_SOURCE_REMOVE);
+    for (Common_UI_Events_t::ITERATOR iterator_2 (data_p->UIState->eventStack);
+         iterator_2.next (event_p);
+         iterator_2.advance ())
+    { ACE_ASSERT (event_p);
+      switch (*event_p)
+      {
+        case COMMON_UI_EVENT_CONNECT:
+        {
+          spin_button_p =
+            GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                     ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMCONNECTIONS_NAME)));
+          ACE_ASSERT (spin_button_p);
+          gtk_spin_button_spin (spin_button_p,
+                                GTK_SPIN_STEP_FORWARD,
+                                1.0);
+
+          spin_button_p =
+            GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                     ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMSESSIONMESSAGES_NAME)));
+          ACE_ASSERT (spin_button_p);
+
+          is_session_message = true;
+
+          break;
+        }
+        case COMMON_UI_EVENT_DATA:
+        {
+          spin_button_p =
+            GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                     ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMMESSAGES_NAME)));
+          ACE_ASSERT (spin_button_p);
+
+          break;
+        }
+        case COMMON_UI_EVENT_DISCONNECT:
+        {
+          spin_button_p =
+            GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                     ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMCONNECTIONS_NAME)));
+          ACE_ASSERT (spin_button_p);
+          gtk_spin_button_spin (spin_button_p,
+                                GTK_SPIN_STEP_BACKWARD,
+                                1.0);
+
+          spin_button_p =
+            GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                     ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMSESSIONMESSAGES_NAME)));
+          ACE_ASSERT (spin_button_p);
+
+          is_session_message = true;
+
+          break;
+        }
+        case COMMON_UI_EVENT_SESSION:
+        case COMMON_UI_EVENT_STATISTIC:
+        {
+          spin_button_p =
+            GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                     ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMSESSIONMESSAGES_NAME)));
+          ACE_ASSERT (spin_button_p);
+
+          is_session_message = true;
+
+          break;
+        }
+        default:
+        {
+          ACE_DEBUG ((LM_ERROR,
+                      ACE_TEXT ("invalid/unknown event type (was: %d), continuing\n"),
+                      *event_p));
+          break;
+        }
+      } // end SWITCH
+      ACE_UNUSED_ARG (is_session_message);
+      gtk_spin_button_spin (spin_button_p,
+                            GTK_SPIN_STEP_FORWARD,
+                            1.0);
+      event_p = NULL;
+    } // end FOR
+
+    // clean up
+    while (!data_p->UIState->eventStack.is_empty ())
+    {
+      result = data_p->UIState->eventStack.pop (event_e);
+      if (result == -1)
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to ACE_Unbounded_Stack::pop(): \"%m\", continuing\n")));
+    } // end WHILE
+  } // end lock scope
+
+  return G_SOURCE_CONTINUE;
+}
+
+//////////////////////////////////////////
+
+gboolean
+idle_start_session_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_start_session_cb"));
+
+  // sanity check(s)
+  struct ClientServer_UI_CBData* data_p =
+    static_cast<struct ClientServer_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+
+//  int result = -1;
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  // sanity check(s)
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  GtkButton* button_p =
+    GTK_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_GTK_BUTTON_CLOSE_NAME)));
+  if (button_p) // client only
+    gtk_widget_set_sensitive (GTK_WIDGET (button_p),
+                              TRUE);
+  button_p =
+    GTK_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_BUTTON_CLOSEALL_NAME)));
+  ACE_ASSERT (button_p);
+  gtk_widget_set_sensitive (GTK_WIDGET (button_p),
+                            TRUE);
+  button_p =
+    GTK_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_GTK_BUTTON_PING_NAME)));
+  if (button_p) // client only
+    gtk_widget_set_sensitive (GTK_WIDGET (button_p),
+                              TRUE);
+
+  return G_SOURCE_REMOVE;
+}
+
+gboolean
+idle_end_session_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_end_session_cb"));
+
+  // sanity check(s)
+  struct ClientServer_UI_CBData* data_p =
+    static_cast<struct ClientServer_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->configuration);
+
+  unsigned int number_of_connections = 0;
+  switch (data_p->configuration->protocolConfiguration.transportLayer)
+  {
+    case NET_TRANSPORTLAYER_TCP:
+    case NET_TRANSPORTLAYER_SSL:
+    {
+      number_of_connections =
+        TEST_U_TCPCONNECTIONMANAGER_SINGLETON::instance ()->count ();
+      break;
+    }
+    case NET_TRANSPORTLAYER_UDP:
+    {
+      number_of_connections =
+        TEST_U_UDPCONNECTIONMANAGER_SINGLETON::instance ()->count ();
+      break;
+    }
+    default:
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("invalid/unknown transport layer (was: %d), returning\n"),
+                  data_p->configuration->protocolConfiguration.transportLayer));
+      return FALSE;
+    }
+  } // end SWITCH
+  bool idle_b = (number_of_connections == 0);
+
+  // sanity check(s)
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  // step1: idle ?
+  GtkButton* button_p =
+    GTK_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_GTK_BUTTON_CLOSE_NAME)));
+  if (button_p) // client only
+    gtk_widget_set_sensitive (GTK_WIDGET (button_p),
+                              !idle_b);
+  button_p =
+    GTK_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_BUTTON_CLOSEALL_NAME)));
+  ACE_ASSERT (button_p);
+  gtk_widget_set_sensitive (GTK_WIDGET (button_p),
+                            !idle_b);
+  button_p =
+    GTK_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_GTK_BUTTON_PING_NAME)));
+  if (button_p) // client only
+    gtk_widget_set_sensitive (GTK_WIDGET (button_p),
+                              !idle_b);
+
+  return G_SOURCE_REMOVE;
+}
+
+gboolean
+idle_start_session_2_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_start_session_2_cb"));
+
+  // sanity check(s)
+  struct ClientServer_UI_CBData* data_p =
+    static_cast<struct ClientServer_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+
+  return G_SOURCE_REMOVE;
+}
+
+gboolean
+idle_end_session_2_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_end_session_2_cb"));
+
+  // sanity check(s)
+  struct ClientServer_UI_CBData* data_p =
+    static_cast<struct ClientServer_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->configuration);
+
+  return G_SOURCE_REMOVE;
+}
+
+//////////////////////////////////////////
+
+gboolean
+idle_initialize_server_UI_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_initialize_server_UI_cb"));
+
+  struct Server_UI_CBData* data_p =
+    static_cast<struct Server_UI_CBData*> (userData_in);
+
+  // sanity check(s)
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->configuration);
+
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  // sanity check(s)
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  // step1: initialize dialog window(s)
+  GtkWidget* dialog_p =
+    GTK_WIDGET (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_DIALOG_MAIN_NAME)));
+  ACE_ASSERT (dialog_p);
+  //  GtkWidget* image_icon = gtk_image_new_from_file (path.c_str());
+  //  ACE_ASSERT (image_icon);
+  //  gtk_window_set_icon (GTK_WINDOW (dialog_p),
+  //                       gtk_image_get_pixbuf (GTK_IMAGE (image_icon)));
+  //GdkWindow* dialog_window_p = gtk_widget_get_window (dialog_p);
+  //gtk_window_set_title(,
+  //                     caption.c_str ());
+
+  //  GtkWidget* about_dialog_p =
+  //    GTK_WIDGET (gtk_builder_get_object ((*iterator).second.second,
+  //                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_DIALOG_ABOUT_NAME)));
+  //  ACE_ASSERT (about_dialog_p);
+
+  // step2: initialize info view
+  GtkSpinButton* spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMCONNECTIONS_NAME)));
+  ACE_ASSERT (spin_button_p);
+  gtk_spin_button_set_range (spin_button_p,
+                             0.0,
+                             static_cast<gdouble> (std::numeric_limits<ACE_UINT32>::max ()));
+
+  spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMSESSIONMESSAGES_NAME)));
+  ACE_ASSERT (spin_button_p);
+  gtk_spin_button_set_range (spin_button_p,
+                             0.0,
+                             static_cast<gdouble> (std::numeric_limits<ACE_UINT32>::max ()));
+  spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMMESSAGES_NAME)));
+  ACE_ASSERT (spin_button_p);
+  gtk_spin_button_set_range (spin_button_p,
+                             0.0,
+                             static_cast<gdouble> (std::numeric_limits<ACE_UINT32>::max ()));
+
+  GtkFrame* frame_p =
+    GTK_FRAME (gtk_builder_get_object ((*iterator).second.second,
+                                       ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_FRAME_PROTOCOL_NAME)));
+  ACE_ASSERT (frame_p);
+  gtk_widget_set_sensitive (GTK_WIDGET (frame_p), FALSE);
+
+  GtkRadioButton* radiobutton_p = NULL;
+#if defined (SSL_SUPPORT)
+#else
+  radiobutton_p =
+      GTK_RADIO_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_RADIOBUTTON_SSL_NAME)));
+    ACE_ASSERT (radiobutton_p);
+    gtk_widget_set_sensitive (GTK_WIDGET (radiobutton_p), FALSE);
+#endif // SSL_SUPPORT
+
+  std::string radio_button_name;
+  switch (data_p->configuration->protocolConfiguration.transportLayer)
+  {
+    case NET_TRANSPORTLAYER_TCP:
+      radio_button_name =
+        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_RADIOBUTTON_TCP_NAME);
+      break;
+    case NET_TRANSPORTLAYER_UDP:
+      radio_button_name =
+        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_RADIOBUTTON_UDP_NAME);
+      break;
+    case NET_TRANSPORTLAYER_SSL:
+      radio_button_name =
+        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_RADIOBUTTON_SSL_NAME);
+      break;
+    default:
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("unknown/invalid protocol (was: %d), aborting\n"),
+                  data_p->configuration->protocolConfiguration.transportLayer));
+      return G_SOURCE_REMOVE;
+    }
+  } // end SWITCH
+  radiobutton_p =
+    GTK_RADIO_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                              radio_button_name.c_str ()));
+  ACE_ASSERT (radiobutton_p);
+  gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (radiobutton_p), TRUE);
+
+  spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                             ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_PINGINTERVAL_NAME)));
+  ACE_ASSERT (spin_button_p);
+  gtk_spin_button_set_range (spin_button_p,
+                             0.0,
+                             std::numeric_limits<ACE_UINT32>::max ());
+  unsigned int ping_interval =
+    data_p->configuration->protocolConfiguration.pingInterval.msec ();
+  gtk_spin_button_set_value (spin_button_p,
+    static_cast<gdouble> (ping_interval));
+
+  GtkProgressBar* progress_bar_p =
+    GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
+                                              ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_PROGRESSBAR_NAME)));
+  ACE_ASSERT (progress_bar_p);
+  gtk_progress_bar_set_text (progress_bar_p,
+                             ACE_TEXT_ALWAYS_CHAR (""));
+  gint width, height;
+  gtk_widget_get_size_request (GTK_WIDGET (progress_bar_p),
+                               &width, &height);
+  gtk_progress_bar_set_pulse_step (progress_bar_p,
+                                   1.0 / static_cast<double> (width));
+
+  // step4: initialize updates
+  { ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock, G_SOURCE_REMOVE);
+    // schedule asynchronous updates of the log view
+    guint event_source_id = g_timeout_add_seconds (1,
+                                                   idle_update_log_display_cb,
+                                                   userData_in);
+    if (event_source_id > 0)
+      data_p->UIState->eventSourceIds.insert (event_source_id);
+    else
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to g_timeout_add_seconds(): \"%m\", aborting\n")));
+      return G_SOURCE_REMOVE;
+    } // end ELSE
+  
+    // schedule asynchronous updates of the info view
+    event_source_id =
+      g_timeout_add (NET_UI_GTK_EVENT_RESOLUTION,
+                     idle_update_info_display_cb,
+                     userData_in);
+    if (event_source_id > 0)
+      data_p->UIState->eventSourceIds.insert (event_source_id);
+    else
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to g_timeout_add(): \"%m\", aborting\n")));
+      return G_SOURCE_REMOVE;
+    } // end ELSE
+  } // end lock scope
+
+  // step5: disable some functions ?
+  GtkButton* button_p =
+    GTK_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_BUTTON_CLOSEALL_NAME)));
+  ACE_ASSERT (button_p);
+  gtk_widget_set_sensitive (GTK_WIDGET (button_p), FALSE);
+  button_p =
+    GTK_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_BUTTON_REPORT_NAME)));
+  ACE_ASSERT (button_p);
+  gtk_widget_set_sensitive (GTK_WIDGET (button_p),
+                            data_p->allowUserRuntimeStatistic);
+
+  // step6: (auto-)connect signals/slots
+  // *NOTE*: glade_xml_signal_connect_data does not work reliably
+  //glade_xml_signal_autoconnect(userData_out.xml);
+  //gtk_builder_connect_signals ((*iterator).second.second,
+  //                             userData_in);
+  gtk_builder_connect_signals ((*iterator).second.second,
+                               userData_in);
+
+  // step6a: connect default signals
+  gulong result =
+    g_signal_connect (dialog_p,
+                      ACE_TEXT_ALWAYS_CHAR ("destroy"),
+                      G_CALLBACK (gtk_widget_destroyed),
+                      &dialog_p);
+  ACE_ASSERT (result);
+
+  // step8: draw main dialog
+  gtk_widget_show_all (dialog_p);
+
+  return G_SOURCE_REMOVE;
+}
+
+gboolean
+idle_update_progress_cb (gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::idle_update_progress_cb"));
+
+  struct ClientServer_ProgressData* data_p =
+    static_cast<struct ClientServer_ProgressData*> (userData_in);
+
+  // sanity check(s)
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->state);
+
+  bool done = false;
+  Net_IStreamStatisticHandler_t* istatistic_p = NULL;
+  unsigned int number_of_connections = 0;
+  Net_StreamStatistic_t statistic_s, statistic_2;
+  int result = -1;
+  float speed_f = 0.0F, factor_f = 0.0F;
+  std::string magnitude_string;
+  ACE_TCHAR buffer_a[BUFSIZ];
+  ACE_Time_Value interval = ACE_Time_Value::zero;
+  unsigned int interval_ms = 0;
+
+  // synch access
+//  ACE_GUARD_RETURN (ACE_SYNCH_MUTEX, aGuard, data_p->state->lock, G_SOURCE_REMOVE);
+
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->state->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  // sanity check(s)
+  ACE_ASSERT (iterator != data_p->state->builders.end ());
+
+  GtkProgressBar* progress_bar_p =
+    GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
+                                              ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_PROGRESSBAR_NAME)));
+  ACE_ASSERT (progress_bar_p);
+
+  // step1: done ?
+  GtkSpinButton* spin_button_p =
+    GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+      ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMCONNECTIONS_NAME)));
+  ACE_ASSERT (spin_button_p);
+  if (gtk_spin_button_get_value_as_int (spin_button_p) == 0)
+  {
+    gtk_widget_set_sensitive (GTK_WIDGET (progress_bar_p), false);
+    done = true;
+    goto continue_;
+  } // end IF
+
+  // step2: update progress bar text
+  switch (data_p->configuration->protocolConfiguration.transportLayer)
+  {
+    case NET_TRANSPORTLAYER_TCP:
+      istatistic_p =
+        TEST_U_TCPCONNECTIONMANAGER_SINGLETON::instance ();
+      number_of_connections = TEST_U_TCPCONNECTIONMANAGER_SINGLETON::instance ()->count ();
+      break;
+    case NET_TRANSPORTLAYER_UDP:
+      istatistic_p =
+        TEST_U_UDPCONNECTIONMANAGER_SINGLETON::instance ();
+      number_of_connections = TEST_U_UDPCONNECTIONMANAGER_SINGLETON::instance ()->count ();
+      break;
+    case NET_TRANSPORTLAYER_SSL:
+      istatistic_p =
+        TEST_U_TCPCONNECTIONMANAGER_SINGLETON::instance ();
+      number_of_connections = TEST_U_TCPCONNECTIONMANAGER_SINGLETON::instance ()->count ();
+      break;
+    default:
+    {
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("unknown/invalid protocol (was: %d), aborting\n"),
+                  data_p->configuration->protocolConfiguration.transportLayer));
+      return G_SOURCE_REMOVE;
+    }
+  } // end SWITCH
+  istatistic_p->collect (statistic_s);
+  interval = statistic_s.timeStamp - statistic_s.previousTimeStamp;
+  interval_ms = interval.msec ();
+  factor_f =
+    1000.0F / (interval_ms ? static_cast<float> (interval_ms) : std::numeric_limits<float>::max ());
+  speed_f =
+    (((statistic_s.sentBytes + statistic_s.receivedBytes) - statistic_s.previousBytes) *
+    factor_f)/* / static_cast<float> (number_of_connections)*/;
+  ACE_UNUSED_ARG (number_of_connections);
+
+  ACE_OS::memset (buffer_a, 0, sizeof (ACE_TCHAR[BUFSIZ]));
+  //speed_f = data_p->statistic.streamStatistic.bytesPerSecond;
+  magnitude_string = ACE_TEXT_ALWAYS_CHAR ("byte(s)/s");
+  if (speed_f)
+  {
+    if (speed_f >= 1024.0F)
+    {
+      speed_f /= 1024.0F;
+      magnitude_string = ACE_TEXT_ALWAYS_CHAR ("kbyte(s)/s");
+    } // end IF
+    if (speed_f >= 1024.0F)
+    {
+      speed_f /= 1024.0F;
+      magnitude_string = ACE_TEXT_ALWAYS_CHAR ("mbyte(s)/s");
+    } // end IF
+    result = ACE_OS::sprintf (buffer_a, ACE_TEXT ("%.2f %s"),
+                              speed_f, magnitude_string.c_str ());
+    if (result < 0)
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to ACE_OS::sprintf(): \"%m\", continuing\n")));
+  } // end IF
+
+continue_:
+  gtk_progress_bar_set_text (progress_bar_p,
+                             (done ? ACE_TEXT_ALWAYS_CHAR ("")
+                                   : ACE_TEXT_ALWAYS_CHAR (buffer_a)));
+  gtk_progress_bar_pulse (progress_bar_p);
+
+  // --> reschedule ?
+  return (done ? G_SOURCE_REMOVE : G_SOURCE_CONTINUE);
+}
+
+//------------------------------------------------------------------------------
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif /* __cplusplus */
+gint
+button_close_clicked_cb (GtkWidget* widget_in,
+                         gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::button_close_clicked_cb"));
+
+  ACE_UNUSED_ARG (widget_in);
+  ACE_UNUSED_ARG (userData_in);
+
+// *PORTABILITY*: on Windows SIGUSRx are not defined
+// --> use SIGBREAK (21) and SIGTERM (15) instead...
+  int signal = 0;
+#if !defined(ACE_WIN32) && !defined(ACE_WIN64)
+  signal = SIGUSR2;
+#else
+  signal = SIGTERM;
+#endif
+  if (ACE_OS::raise (signal) == -1)
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_OS::raise(%S): \"%m\", continuing\n"),
+                signal));
+
+  return FALSE;
+} // button_close_clicked_cb
+
+gint
+button_close_all_clicked_cb (GtkWidget* widget_in,
+                             gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::button_close_all_clicked_cb"));
+
+  ACE_UNUSED_ARG (widget_in);
+  ACE_UNUSED_ARG (userData_in);
+
+  TEST_U_TCPCONNECTIONMANAGER_SINGLETON::instance ()->abort ();
+  TEST_U_UDPCONNECTIONMANAGER_SINGLETON::instance ()->abort ();
+
+  return FALSE;
+} // button_close_all_clicked_cb
+
+gint
+radiobutton_protocol_toggled_cb (GtkWidget* widget_in,
+                                 gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::radiobutton_protocol_toggled_cb"));
+
+  struct ClientServer_UI_CBData* data_p =
+    static_cast<struct ClientServer_UI_CBData*> (userData_in);
+
+  // sanity check(s)
+  ACE_ASSERT (widget_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->configuration);
+  ACE_ASSERT (data_p->UIState);
+  GtkRadioButton* radio_button_p = GTK_RADIO_BUTTON (widget_in);
+  if (!gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (radio_button_p)))
+    return FALSE;
+
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  // sanity check(s)
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  // step0: activated ?
+  enum Net_TransportLayerType protocol_e = NET_TRANSPORTLAYER_INVALID;
+  radio_button_p =
+    GTK_RADIO_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                              ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_RADIOBUTTON_TCP_NAME)));
+  ACE_ASSERT (radio_button_p);
+  if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (radio_button_p)))
+    protocol_e = NET_TRANSPORTLAYER_TCP;
+  else
+  {
+    radio_button_p =
+      GTK_RADIO_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_RADIOBUTTON_UDP_NAME)));
+    ACE_ASSERT (radio_button_p);
+    if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (radio_button_p)))
+      protocol_e = NET_TRANSPORTLAYER_UDP;
+    else
+    {
+      radio_button_p =
+        GTK_RADIO_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                                  ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_RADIOBUTTON_SSL_NAME)));
+      ACE_ASSERT (radio_button_p);
+      if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (radio_button_p)))
+        protocol_e = NET_TRANSPORTLAYER_SSL;
+    } // end ELSE
+  } // end ELSE
+  data_p->configuration->protocolConfiguration.transportLayer = protocol_e;
+
+  return FALSE;
+}
+
+// -----------------------------------------------------------------------------
+
+gint
+togglebutton_listen_toggled_cb (GtkWidget* widget_in,
+                                gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::togglebutton_listen_toggled_cb"));
+
+  ACE_UNUSED_ARG (widget_in);
+  // sanity check(s)
+  struct Server_UI_CBData* data_p =
+    static_cast<struct Server_UI_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->configuration);
+  struct Server_Configuration_2* configuration_p =
+    static_cast<struct Server_Configuration_2*> (data_p->configuration);
+  ACE_ASSERT (configuration_p);
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  // Test_U_UDPConnectionConfiguration* connection_configuration_p = NULL;
+  Net_ConnectionConfigurationsIterator_t iterator_2;
+  bool is_active_b =
+    gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (widget_in));
+  bool use_reactor_b =
+    configuration_p->dispatchConfiguration.dispatch == COMMON_EVENT_DISPATCH_REACTOR;
+  if (is_active_b)
+  {
+    ACE_thread_t thread_id = 0;
+    switch (data_p->configuration->protocolConfiguration.transportLayer)
+    {
+      case NET_TRANSPORTLAYER_TCP:
+      {
+        if (use_reactor_b)
+        { ACE_ASSERT (configuration_p->TCPStream);
+          configuration_p->TCPStream->start ();
+        } // end IF
+        else
+        { ACE_ASSERT (configuration_p->asynchTCPStream);
+          configuration_p->asynchTCPStream->start ();
+        } // end ELSE
+        break;
+      }
+      case NET_TRANSPORTLAYER_UDP:
+      {
+        if (use_reactor_b)
+        { ACE_ASSERT (configuration_p->UDPStream);
+          configuration_p->UDPStream->start ();
+        } // end IF
+        else
+        { ACE_ASSERT (configuration_p->asynchUDPStream);
+          configuration_p->asynchUDPStream->start ();
+        } // end ELSE
+        break;
+      }
+      case NET_TRANSPORTLAYER_SSL:
+      {
+#if defined (SSL_SUPPORT)
+        ACE_ASSERT (configuration_p->SSLStream);
+        configuration_p->SSLStream->start ();
+#endif // SSL_SUPPORT
+        break;
+      }
+      default:
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("invalid/unknown transport layer (was: %d), returning\n"),
+                    data_p->configuration->protocolConfiguration.transportLayer));
+        return FALSE;
+      }
+    } // end SWITCH
+    ACE_UNUSED_ARG (thread_id);
+  } // end IF
+  else
+  {
+    switch (data_p->configuration->protocolConfiguration.transportLayer)
+    {
+      case NET_TRANSPORTLAYER_TCP:
+      {
+        if (use_reactor_b)
+        { ACE_ASSERT (configuration_p->TCPStream);
+          configuration_p->TCPStream->stop ();
+        } // end IF
+        else
+        { ACE_ASSERT (configuration_p->asynchTCPStream);
+          configuration_p->asynchTCPStream->stop ();
+        } // end ELSE
+        break;
+      }
+      case NET_TRANSPORTLAYER_UDP:
+      {
+        if (use_reactor_b)
+        { ACE_ASSERT (configuration_p->UDPStream);
+          configuration_p->UDPStream->stop ();
+        } // end IF
+        else
+        { ACE_ASSERT (configuration_p->asynchUDPStream);
+          configuration_p->asynchUDPStream->stop ();
+        } // end ELSE
+        // iterator_2 =
+        //   data_p->configuration->connectionConfigurations.find (ACE_TEXT_ALWAYS_CHAR ("UDP"));
+        // ACE_ASSERT (iterator_2 != data_p->configuration->connectionConfigurations.end ());
+        // connection_configuration_p =
+        //   static_cast<Test_U_UDPConnectionConfiguration*> ((*iterator_2).second);
+        // ACE_ASSERT (connection_configuration_p);
+        // typename Test_U_UDPConnectionManager_t::INTERFACE_T* connection_manager_p =
+        //   TEST_U_UDPCONNECTIONMANAGER_SINGLETON::instance ();
+        // ACE_ASSERT (connection_manager_p);
+        // typename Test_U_UDPConnectionManager_t::ICONNECTION_T* connection_p =
+        //   connection_manager_p->get (connection_configuration_p->socketConfiguration.listenAddress,
+        //                              false);
+        // if (connection_p)
+        // {
+        //   connection_p->abort ();
+        //   connection_p->decrease (); connection_p = NULL;
+        //   ACE_DEBUG ((LM_DEBUG,
+        //               ACE_TEXT ("disconnected from %s\n"),
+        //               ACE_TEXT (Net_Common_Tools::IPAddressToString (connection_configuration_p->socketConfiguration.listenAddress).c_str ())));
+        // } // end IF
+        break;
+      }
+      case NET_TRANSPORTLAYER_SSL:
+      {
+#if defined (SSL_SUPPORT)
+        ACE_ASSERT (configuration_p->SSLStream);
+        configuration_p->SSLStream->stop ();
+#endif // SSL_SUPPORT
+        break;
+      }
+      default:
+      {
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("invalid/unknown transport layer (was: %d), returning\n"),
+                    data_p->configuration->protocolConfiguration.transportLayer));
+        return FALSE;
+      }
+    } // end SWITCH
+  } // end IF
+
+  GtkFrame* frame_p =
+    GTK_FRAME (gtk_builder_get_object ((*iterator).second.second,
+                                       ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_FRAME_PROTOCOL_NAME)));
+  ACE_ASSERT (frame_p);
+  gtk_widget_set_sensitive (GTK_WIDGET (frame_p),
+                            !is_active_b);
+
+  return FALSE;
+} // togglebutton_listen_toggled_cb
+
+gint
+button_report_clicked_cb (GtkWidget* widget_in,
+                          gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::button_report_clicked_cb"));
+
+  ACE_UNUSED_ARG (widget_in);
+  ACE_UNUSED_ARG (userData_in);
+
+// *PORTABILITY*: on Windows SIGUSRx are not defined
+// --> use SIGBREAK (21) instead...
+  int signal = 0;
+#if !defined (ACE_WIN32) && !defined (ACE_WIN64)
+  signal = SIGUSR1;
+#else
+  signal = SIGBREAK;
+#endif
+  if (ACE_OS::raise (signal) == -1)
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_OS::raise(%S): \"%m\", continuing\n"),
+                signal));
+
+  return FALSE;
+}
+
+// -----------------------------------------------------------------------------
+
+void
+spinbutton_connections_value_changed_client_cb (GtkSpinButton* spinButton_in,
+                                                gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::spinbutton_connections_value_changed_client_cb"));
+
+  struct Client_UI_CBData* data_p =
+    static_cast<struct Client_UI_CBData*> (userData_in);
+
+  // sanity check(s)
+  ACE_ASSERT (spinButton_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->UIState);
+
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  // sanity check(s)
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  gint value = gtk_spin_button_get_value_as_int (spinButton_in);
+  if (value == 0)
+    data_p->progressData.eventSourceId = 0;
+
+  // step1: update buttons
+  GtkWidget* widget_p = NULL;
+  GtkProgressBar* progress_bar_p =
+    GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
+                                              ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_PROGRESSBAR_NAME)));
+  ACE_ASSERT (progress_bar_p);
+  if (data_p->configuration)
+  {
+    widget_p =
+      GTK_WIDGET (gtk_builder_get_object ((*iterator).second.second,
+                                          ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_GTK_BUTTON_CLOSE_NAME)));
+    ACE_ASSERT (widget_p);
+    gtk_widget_set_sensitive (widget_p, (value > 0));
+    widget_p =
+      GTK_WIDGET (gtk_builder_get_object ((*iterator).second.second,
+                                          ACE_TEXT_ALWAYS_CHAR (NET_CLIENT_UI_GTK_BUTTON_PING_NAME)));
+    ACE_ASSERT (widget_p);
+    gtk_widget_set_sensitive (widget_p, (value > 0));
+  } // end IF
+
+  // step2: start progress reporting ?
+  if (!value || data_p->progressData.eventSourceId)
+    goto continue_;
+
+  gtk_widget_set_sensitive (GTK_WIDGET (progress_bar_p), true);
+
+//  { ACE_GUARD (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock);
+    data_p->progressData.eventSourceId =
+      //g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, // _LOW doesn't work (on Win32)
+      //                 idle_update_progress_cb,
+      //                 &data_p->progressData,
+      //                 NULL);
+      g_timeout_add_full (G_PRIORITY_DEFAULT_IDLE,                // _LOW doesn't work (on Win32)
+                          NET_UI_GTK_PROGRESSBAR_UPDATE_INTERVAL, // ms (?)
+                          idle_update_progress_cb,
+                          &data_p->progressData,
+                          NULL);
+    if (data_p->progressData.eventSourceId > 0)
+      data_p->UIState->eventSourceIds.insert (data_p->progressData.eventSourceId);
+    else
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to g_timeout_add_full(idle_update_progress_cb): \"%m\", continuing\n")));
+//  } // end lock scope
+
+continue_:
+  widget_p =
+    GTK_WIDGET (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_BUTTON_CLOSEALL_NAME)));
+  ACE_ASSERT (widget_p);
+  gtk_widget_set_sensitive (widget_p, (value > 0));
+
+//  // step3: update information display
+//  if (value == 0)
+//  {
+//    GtkSpinButton* spin_button_p =
+//      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+//                                               ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMSESSIONMESSAGES_NAME)));
+//    ACE_ASSERT (spin_button_p);
+//    gtk_spin_button_set_value (spin_button_p, 0.0);
+//    spin_button_p =
+//      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+//                                               ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMMESSAGES_NAME)));
+//    ACE_ASSERT (spin_button_p);
+//    gtk_spin_button_set_value (spin_button_p, 0.0);
+//  } // end IF
+} // spinbutton_connections_value_changed_client_cb
+void
+spinbutton_connections_value_changed_server_cb (GtkSpinButton* spinButton_in,
+                                                gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::spinbutton_connections_value_changed_server_cb"));
+
+  struct Server_UI_CBData* data_p =
+    static_cast<struct Server_UI_CBData*> (userData_in);
+
+  // sanity check(s)
+  ACE_ASSERT (spinButton_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->UIState);
+
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  // sanity check(s)
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  gint value = gtk_spin_button_get_value_as_int (spinButton_in);
+  if (value == 0)
+    data_p->progressData.eventSourceId = 0;
+
+  // step1: update buttons
+  GtkWidget* widget_p = NULL;
+  GtkProgressBar* progress_bar_p =
+    GTK_PROGRESS_BAR (gtk_builder_get_object ((*iterator).second.second,
+                                              ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_PROGRESSBAR_NAME)));
+  ACE_ASSERT (progress_bar_p);
+
+  // step2: start progress reporting ?
+  if ((value != 1) || data_p->progressData.eventSourceId)
+    goto continue_;
+
+  gtk_widget_set_sensitive (GTK_WIDGET (progress_bar_p), true);
+
+//  { ACE_GUARD (ACE_SYNCH_MUTEX, aGuard, data_p->UIState->lock);
+    data_p->progressData.eventSourceId =
+      //g_idle_add_full (G_PRIORITY_DEFAULT_IDLE, // _LOW doesn't work (on Win32)
+      //                 idle_update_progress_cb,
+      //                 &data_p->progressData,
+      //                 NULL);
+      g_timeout_add_full (G_PRIORITY_DEFAULT_IDLE,                // _LOW doesn't work (on Win32)
+                          NET_UI_GTK_PROGRESSBAR_UPDATE_INTERVAL, // ms (?)
+                          idle_update_progress_cb,
+                          &data_p->progressData,
+                          NULL);
+    if (data_p->progressData.eventSourceId > 0)
+      data_p->UIState->eventSourceIds.insert (data_p->progressData.eventSourceId);
+    else
+      ACE_DEBUG ((LM_ERROR,
+                  ACE_TEXT ("failed to g_timeout_add_full(idle_update_progress_cb): \"%m\", continuing\n")));
+//  } // end lock scope
+
+continue_:
+  widget_p =
+    GTK_WIDGET (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_BUTTON_CLOSEALL_NAME)));
+  ACE_ASSERT (widget_p);
+  gtk_widget_set_sensitive (widget_p, (value > 0));
+
+  // step3: update information display
+  if (value == 0)
+  {
+    GtkSpinButton* spin_button_p =
+      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                               ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMSESSIONMESSAGES_NAME)));
+    ACE_ASSERT (spin_button_p);
+    gtk_spin_button_set_value (spin_button_p, 0.0);
+    spin_button_p =
+      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+                                               ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_SPINBUTTON_NUMMESSAGES_NAME)));
+    ACE_ASSERT (spin_button_p);
+    gtk_spin_button_set_value (spin_button_p, 0.0);
+  } // end IF
+} // spinbutton_connections_value_changed_server_cb
+
+void
+spinbutton_ping_interval_value_changed_client_cb (GtkSpinButton* spinButton_in,
+                                                  gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::spinbutton_ping_interval_value_changed_client_cb"));
+
+  struct Client_UI_CBData* data_p =
+    static_cast<struct Client_UI_CBData*> (userData_in);
+
+  // sanity check(s)
+  ACE_ASSERT (spinButton_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->configuration);
+
+  gint value = gtk_spin_button_get_value_as_int (spinButton_in);
+  data_p->configuration->protocolConfiguration.pingInterval.set_msec (value);
+} // spinbutton_ping_interval_value_changed_client_cb
+void
+spinbutton_ping_interval_value_changed_server_cb (GtkSpinButton* spinButton_in,
+                                                  gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::spinbutton_ping_interval_value_changed_server_cb"));
+
+  struct Server_UI_CBData* data_p =
+    static_cast<struct Server_UI_CBData*> (userData_in);
+
+  // sanity check(s)
+  ACE_ASSERT (spinButton_in);
+  ACE_ASSERT (data_p);
+  ACE_ASSERT (data_p->configuration);
+
+  gint value = gtk_spin_button_get_value_as_int (spinButton_in);
+  data_p->configuration->protocolConfiguration.pingInterval.set_msec (value);
+} // spinbutton_ping_interval_value_changed_server_cb
+
+gint
+button_about_clicked_cb (GtkWidget* widget_in,
+                         gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::button_about_clicked_cb"));
+
+  ACE_UNUSED_ARG (widget_in);
+
+  // sanity check(s)
+  struct Test_U_GTK_CBData* data_p =
+    static_cast<struct Test_U_GTK_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+  Common_UI_GTK_BuildersIterator_t iterator =
+    data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
+  ACE_ASSERT (iterator != data_p->UIState->builders.end ());
+
+  // retrieve about dialog handle
+  GtkDialog* about_dialog =
+    GTK_DIALOG (gtk_builder_get_object ((*iterator).second.second,
+                                        ACE_TEXT_ALWAYS_CHAR (NET_UI_GTK_DIALOG_ABOUT_NAME)));
+  if (!about_dialog)
+  {
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to gtk_builder_get_object(\"%s\"): \"%m\", aborting\n"),
+                ACE_TEXT (NET_UI_GTK_DIALOG_ABOUT_NAME)));
+    return TRUE; // propagate
+  } // end IF
+
+  // run dialog
+  gint result = gtk_dialog_run (about_dialog);
+  switch (result)
+  {
+    case GTK_RESPONSE_ACCEPT:
+      break;
+    default:
+      break;
+  } // end SWITCH
+  gtk_widget_hide (GTK_WIDGET (about_dialog));
+
+  return FALSE;
+} // button_about_clicked_cb
+
+gint
+button_quit_clicked_cb (GtkWidget* widget_in,
+                        gpointer userData_in)
+{
+  NETWORK_TRACE (ACE_TEXT ("::button_quit_clicked_cb"));
+
+  ACE_UNUSED_ARG (widget_in);
+
+  // sanity check(s)
+  struct Test_U_GTK_CBData* data_p =
+      static_cast<struct Test_U_GTK_CBData*> (userData_in);
+  ACE_ASSERT (data_p);
+
+  int result = -1;
+
+  // step1: remove event sources
+  { ACE_Guard<ACE_Thread_Mutex> aGuard (data_p->UIState->lock);
+    for (Common_UI_GTK_EventSourceIdsIterator_t iterator = data_p->UIState->eventSourceIds.begin ();
+         iterator != data_p->UIState->eventSourceIds.end ();
+         iterator++)
+      if (!g_source_remove (*iterator))
+        ACE_DEBUG ((LM_ERROR,
+                    ACE_TEXT ("failed to g_source_remove(%u), continuing\n"),
+                    *iterator));
+    data_p->UIState->eventSourceIds.clear ();
+  } // end lock scope
+
+  // step2: initiate shutdown sequence
+  result = ACE_OS::raise (SIGINT);
+  if (result == -1)
+    ACE_DEBUG ((LM_ERROR,
+                ACE_TEXT ("failed to ACE_OS::raise(%S): \"%m\", continuing\n"),
+                SIGINT));
+
+  // step3: stop GTK event processing
+  // *NOTE*: triggering UI shutdown here is more consistent, compared to doing
+  //         it from the signal handler
+  COMMON_UI_GTK_MANAGER_SINGLETON::instance ()->stop (false, // wait ?
+                                                      true);
+
+  return FALSE;
+} // button_quit_clicked_cb
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */

@@ -87,7 +87,7 @@
 #include "net_client_defines.h"
 #include "net_client_server_defines.h"
 #if defined (GTK_SUPPORT)
-#include "test_u_callbacks_2.h"
+#include "test_u_gtk_callbacks_2.h"
 #endif // GTK_SUPPORT
 #include "test_u_common.h"
 #include "test_u_connection_manager_common.h"

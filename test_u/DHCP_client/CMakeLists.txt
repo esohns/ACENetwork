@@ -58,8 +58,8 @@ set (${EXECUTABLE}_EXE_SRCS
 if (GTK_SUPPORT)
  set (${EXECUTABLE}_EXE_SRCS
       ${${EXECUTABLE}_EXE_SRCS}
-      test_u_callbacks.cpp
-      test_u_callbacks.h)
+      test_u_gtk_callbacks.cpp
+      test_u_gtk_callbacks.h)
 endif (GTK_SUPPORT)
 if (WXWIDGETS_SUPPORT)
 #  set (${EXECUTABLE}_EXE_SRCS
@@ -76,7 +76,6 @@ set (${EXECUTABLE}_EXE_CFG
      etc/test_u.gtk3)
 #     etc/resources.rc)
 
-#string (TOLOWER "${PROJECT_NAME}_DHCPClient" EXECUTABLE)
 add_executable (${EXECUTABLE}
                 EXCLUDE_FROM_ALL
                 ${${EXECUTABLE}_EXE_SRCS}

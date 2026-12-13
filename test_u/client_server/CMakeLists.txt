@@ -90,8 +90,8 @@ set (${EXECUTABLE_SOURCE}_SRCS
 if (GTK_SUPPORT)
  set (${EXECUTABLE_SOURCE}_SRCS
       ${${EXECUTABLE_SOURCE}_SRCS}
-      test_u_callbacks.cpp
-      test_u_callbacks.h)
+      test_u_gtk_callbacks.cpp
+      test_u_gtk_callbacks.h)
 endif (GTK_SUPPORT)
 if (WXWIDGETS_SUPPORT)
  set (${EXECUTABLE_SOURCE}_SRCS
@@ -203,8 +203,8 @@ set (${EXECUTABLE_TARGET}_SRCS
 if (GTK_SUPPORT)
  set (${EXECUTABLE_TARGET}_SRCS
       ${${EXECUTABLE_TARGET}_SRCS}
-      test_u_callbacks.cpp
-      test_u_callbacks.h)
+      test_u_gtk_callbacks.cpp
+      test_u_gtk_callbacks.h)
 endif (GTK_SUPPORT)
 if (WXWIDGETS_SUPPORT)
  set (${EXECUTABLE_TARGET}_SRCS
@@ -230,7 +230,7 @@ add_executable (${EXECUTABLE_TARGET}
 set_property (TARGET ${EXECUTABLE_TARGET} PROPERTY FOLDER "test_u")
 if (WIN32 AND NOT BUILD_TEST_U)
  set_target_properties (${EXECUTABLE_TARGET} PROPERTIES EXCLUDE_FROM_DEFAULT_BUILD TRUE)
-endif ()
+endif (WIN32 AND NOT BUILD_TEST_U)
 
 add_dependencies (${EXECUTABLE_TARGET} Common)
 add_dependencies (${EXECUTABLE_TARGET} CommonLog)
@@ -333,8 +333,8 @@ set (${EXECUTABLE_TARGET_2}_SRCS
 if (GTK_SUPPORT)
  set (${EXECUTABLE_TARGET_2}_SRCS
       ${${EXECUTABLE_TARGET_2}_SRCS}
-      test_u_callbacks_2.cpp
-      test_u_callbacks_2.h)
+      test_u_gtk_callbacks_2.cpp
+      test_u_gtk_callbacks_2.h)
 endif (GTK_SUPPORT)
 #if (WXWIDGETS_SUPPORT)
 # set (${EXECUTABLE_TARGET_2}_SRCS
@@ -455,21 +455,21 @@ endif (WIN32)
 set (ARGS "-l -t")
 set (ARGS_2 "-l -t")
 set (ARGS_3 "-l -t")
-if (GTK_USE OR WXWIDGETS_USE)
- if (WIN32)
-  set (ARGS "-g.\\\\${ui_definition_file} ${ARGS}")
-  set (ARGS_2 "-g.\\\\${ui_definition_file_2} ${ARGS_2}")
-  set (ARGS_3 "-g.\\\\${ui_definition_file_3} ${ARGS_3}")
- else ()
-  set (ARGS "-g./${ui_definition_file} ${ARGS}")
-  set (ARGS_2 "-g./${ui_definition_file_2} ${ARGS_2}")
-  set (ARGS_3 "-g./${ui_definition_file_3} ${ARGS_3}")
- endif ()
-else ()
- set (ARGS "-g ${ARGS}")
- set (ARGS_2 "-g ${ARGS_2}")
- set (ARGS_3 "-g ${ARGS_3}")
-endif (GTK_USE OR WXWIDGETS_USE)
+#if (GTK_USE OR WXWIDGETS_USE)
+# if (WIN32)
+#  set (ARGS "-g.\\\\${ui_definition_file} ${ARGS}")
+#  set (ARGS_2 "-g.\\\\${ui_definition_file_2} ${ARGS_2}")
+#  set (ARGS_3 "-g.\\\\${ui_definition_file_3} ${ARGS_3}")
+# else ()
+#  set (ARGS "-g./${ui_definition_file} ${ARGS}")
+#  set (ARGS_2 "-g./${ui_definition_file_2} ${ARGS_2}")
+#  set (ARGS_3 "-g./${ui_definition_file_3} ${ARGS_3}")
+# endif ()
+#else ()
+# set (ARGS "-g ${ARGS}")
+# set (ARGS_2 "-g ${ARGS_2}")
+# set (ARGS_3 "-g ${ARGS_3}")
+#endif (GTK_USE OR WXWIDGETS_USE)
 
 if (UNIX)
  create_target_launcher (${EXECUTABLE_SOURCE}

@@ -1,6 +1,6 @@
 /***************************************************************************
 *   Copyright (C) 2010 by Erik Sohns   *
-*   erik.sohns@web.de   *
+*   erik.sohns@posteo.de   *
 *                                                                         *
 *   This program is free software; you can redistribute it and/or modify  *
 *   it under the terms of the GNU General Public License as published by  *
@@ -18,32 +18,13 @@
 *   59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.             *
 ***************************************************************************/
 
-//=============================================================================
-/**
-*  @file    Streambuf_alt.h
-*
-*  @author Erik Sohns <eriksohns@123mail.org>
-*
-*/
-//=============================================================================
 #ifndef ACE_STREAMBUF_ALT_H
 #define ACE_STREAMBUF_ALT_H
 
-#include /**/ "ace/pre.h"
-//#include /**/ "ace/ACE_export.h"
-
-#if !defined (ACE_LACKS_PRAGMA_ONCE)
-# pragma once
-#endif /* ACE_LACKS_PRAGMA_ONCE */
-
 // Needed on Windows for streambuf
-// FUZZ: disable check_for_streams_include
 #include "ace/streams.h"
 //#include "ace/iosfwd.h"
-
 #include "ace/Time_Value.h"
-
-ACE_BEGIN_VERSIONED_NAMESPACE_DECL
 
 /**
  * @class ACE_Streambuf_alt
@@ -98,9 +79,10 @@ ACE_BEGIN_VERSIONED_NAMESPACE_DECL
  * "syncing" the input.  It simply remains buffered.
  */
 //class ACE_Export ACE_Streambuf_alt : public streambuf
-class ACE_Streambuf_alt : public streambuf
+class ACE_Streambuf_alt
+ : public streambuf
 {
-public:
+ public:
   /**
    * If the default allocation strategy were used the common buffer
    * would be deleted when the object destructs.  Since we are
@@ -110,7 +92,7 @@ public:
   virtual ~ACE_Streambuf_alt (void);
 
   /// Get the current Time_Value pointer and provide a new one.
-  ACE_Time_Value *recv_timeout (ACE_Time_Value *tv = 0);
+  ACE_Time_Value* recv_timeout (ACE_Time_Value* tv = 0);
 
   /**
    * Use this to allocate a new/different buffer for put operations.
@@ -121,7 +103,7 @@ public:
    * It is your responsibility to delete this memory when you are done
    * with it.
    */
-  char *reset_put_buffer (char *newBuffer = 0,
+  char* reset_put_buffer (char* newBuffer = 0,
                           u_int _streambuf_size = 0,
                           u_int _pptr = 0 );
 
@@ -138,7 +120,7 @@ public:
    * It is your responsibility to delete this memory when you are done
    * with it.
    */
-  char *reset_get_buffer (char *newBuffer = 0,
+  char* reset_get_buffer (char* newBuffer = 0,
                           u_int _streambuf_size = 0,
                           u_int _gptr = 0,
                           u_int _egptr = 0);
@@ -158,7 +140,7 @@ public:
   /// @note Invoking this resets the flag.
   u_char timeout (void);
 
-protected:
+ protected:
   ACE_Streambuf_alt (u_int streambuf_size,
                      int io_mode);
 
@@ -177,14 +159,14 @@ protected:
   /// internally when get/put buffers are allocatd.
   void reset_base (void);
 
-protected:
+ protected:
   // = Two pointer sets for manipulating the read/write areas.
-  char *eback_saved_;
-  char *gptr_saved_;
-  char *egptr_saved_;
-  char *pbase_saved_;
-  char *pptr_saved_;
-  char *epptr_saved_;
+  char* eback_saved_;
+  char* gptr_saved_;
+  char* egptr_saved_;
+  char* pbase_saved_;
+  char* pptr_saved_;
+  char* epptr_saved_;
 
   // = With cur_mode_ we keep track of our current IO mode.
 
@@ -207,7 +189,7 @@ protected:
   /// We want to allow the user to provide Time_Value pointers to
   /// prevent infinite blocking while waiting to receive data.
   ACE_Time_Value recv_timeout_value_;
-  ACE_Time_Value *recv_timeout_;
+  ACE_Time_Value* recv_timeout_;
 
   /**
    * syncin is called when the input needs to be synced with the
@@ -249,101 +231,94 @@ protected:
    * custom Streambuf objects for them and provide these functions at
    * that time.
    */
-  virtual ssize_t send (char *buf,
+  virtual ssize_t send (char* buf,
                         ssize_t len) = 0;
-  virtual ssize_t recv (char *buf,
+  virtual ssize_t recv (char* buf,
                         ssize_t len,
-                        ACE_Time_Value *tv = 0) = 0;
-  virtual ssize_t recv (char *buf,
+                        ACE_Time_Value* tv = 0) = 0;
+  virtual ssize_t recv (char* buf,
                         ssize_t len,
                         int flags,
-                        ACE_Time_Value *tv = 0) = 0;
-  virtual ssize_t recv_n (char *buf,
+                        ACE_Time_Value* tv = 0) = 0;
+  virtual ssize_t recv_n (char* buf,
                           ssize_t len,
                           int flags = 0,
-                          ACE_Time_Value *tv = 0) = 0;
+                          ACE_Time_Value* tv = 0) = 0;
 
   virtual ACE_HANDLE get_handle (void);
 
 //#  if defined (ACE_HAS_STANDARD_CPP_LIBRARY) && (ACE_HAS_STANDARD_CPP_LIBRARY != 0) && !defined (ACE_USES_OLD_IOSTREAMS)
 #  if defined (ACE_HAS_STANDARD_CPP_LIBRARY) && (ACE_HAS_STANDARD_CPP_LIBRARY != 0)
-  char *base (void) const
-    {
-      return cur_mode_ == get_mode_ ? eback_saved_
-        : cur_mode_ == put_mode_ ? pbase_saved_
-        : 0;
-    }
-  char *ebuf (void) const
-    {
-      return cur_mode_ == 0 ? 0 : base () + streambuf_size_;
-    }
+  inline char* base (void) const
+  {
+    return cur_mode_ == get_mode_ ? eback_saved_
+      : cur_mode_ == put_mode_ ? pbase_saved_
+      : 0;
+  }
+  
+  inline char* ebuf (void) const
+  {
+    return cur_mode_ == 0 ? 0 : base () + streambuf_size_;
+  }
 
-  int blen (void) const
-    {
-      return streambuf_size_;
-    }
+  inline int blen (void) const
+  {
+    return streambuf_size_;
+  }
 
-  void setb (char* b, char* eb, int /* a */=0)
-    {
-      setbuf (b, (eb - b));
-    }
+  inline void setb (char* b, char* eb, int /* a */ = 0)
+  {
+    setbuf (b, (eb - b));
+  }
 
-  int out_waiting (void)
-    {
-      return pptr () - pbase ();
-    }
+  inline int out_waiting (void)
+  {
+    return pptr () - pbase ();
+  }
 #  endif /* ACE_HAS_STANDARD_CPP_LIBRARY */
 };
 
 /////////////////////////////////////////
 
 template <typename STREAM>
-class ACE_Streambuf_alt_T : public ACE_Streambuf_alt
+class ACE_Streambuf_alt_T
+ : public ACE_Streambuf_alt
 {
-public:
+ public:
   /**
   * We will be given a STREAM by the iostream object which creates
   * us.  See the ACE_IOStream template for how that works.  Like
   * other streambuf objects, we can be input-only, output-only or
   * both.
   */
-  ACE_Streambuf_alt_T (STREAM *peer,
+  ACE_Streambuf_alt_T (STREAM* peer,
                        u_int streambuf_size = ACE_STREAMBUF_SIZE,
                        int io_mode = ios::in | ios::out);
 
-  virtual ssize_t send (char *buf, ssize_t len);
+  virtual ssize_t send (char* buf, ssize_t len);
 
-  virtual ssize_t recv (char *buf,
+  virtual ssize_t recv (char* buf,
                         ssize_t len,
-                        ACE_Time_Value *tv = 0);
+                        ACE_Time_Value* tv = 0);
 
-  virtual ssize_t recv (char *buf,
+  virtual ssize_t recv (char* buf,
                         ssize_t len,
                         int flags,
-                        ACE_Time_Value * tv = 0);
+                        ACE_Time_Value* tv = 0);
 
-  virtual ssize_t recv_n (char *buf,
+  virtual ssize_t recv_n (char* buf,
                           ssize_t len,
                           int flags = 0,
-                          ACE_Time_Value *tv = 0);
+                          ACE_Time_Value* tv = 0);
 
-protected:
+ protected:
   virtual ACE_HANDLE get_handle (void);
 
   /// This will be our ACE_SOCK_Stream or similar object.
-  STREAM *peer_;
+  STREAM* peer_;
 };
 
-// *TODO*: do this inline with the ACE coding standard
 // include template definition
 #include "Streambuf_alt.inl"
 
-#  if defined (__ACE_INLINE__)
-//#    include "ace/IOStream_T.inl"
-//#    include "Streambuf_alt.inl"
-#  endif /* __ACE_INLINE__ */
-
-ACE_END_VERSIONED_NAMESPACE_DECL
-
-#include /**/ "ace/post.h"
-#endif /* ACE_STREAMBUF_ALT_H */
+#endif // ACE_STREAMBUF_ALT_H

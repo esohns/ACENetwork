@@ -3331,7 +3331,7 @@ glarea_realize_cb (GtkWidget* widget_in,
   glClearColor (0.0F, 0.0F, 0.0F, 1.0F); // Black Background
 
 #if defined (GTKGL_SUPPORT)
-  if (unlikely (!dummy_vao_i))
+  if (!dummy_vao_i)
   {
     glGenVertexArrays (1, &dummy_vao_i);
     ACE_ASSERT (dummy_vao_i);
