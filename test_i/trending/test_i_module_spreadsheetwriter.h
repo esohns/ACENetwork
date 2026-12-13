@@ -21,15 +21,15 @@
 #ifndef TEST_I_OO_SPREADSHEETWRITER_H
 #define TEST_I_OO_SPREADSHEETWRITER_H
 
-#include "ace/Global_Macros.h"
-#include "ace/Synch_Traits.h"
-
 #include "sal/types.h"
 
 #include "com/sun/star/task/XInteractionHandler.hpp"
 #include "com/sun/star/task/XInteractionRequestStringResolver.hpp"
 #include "com/sun/star/sheet/XSpreadsheetDocument.hpp"
 #include "com/sun/star/uno/Reference.h"
+
+#include "ace/Global_Macros.h"
+#include "ace/Synch_Traits.h"
 
 #include "common_time_common.h"
 
@@ -45,8 +45,6 @@
 
 #include "test_i_trending_common.h"
 
-using namespace ::com::sun::star;
-
 class Test_I_Stream_DocumentHandler
  : public Stream_Module_LibreOffice_Document_Handler
 {
@@ -56,16 +54,16 @@ class Test_I_Stream_DocumentHandler
   Test_I_Stream_DocumentHandler ();
   inline virtual ~Test_I_Stream_DocumentHandler () {}
 
-  void initialize (uno::Reference<uno::XComponentContext>&);
+  void initialize (::com::sun::star::uno::Reference<::com::sun::star::uno::XComponentContext>&);
 
   // implement XInteractionHandler
-  virtual void SAL_CALL handle (const uno::Reference<task::XInteractionRequest>&) /* throw (uno::RuntimeException, ::std::exception) */;
+  virtual void SAL_CALL handle (const ::com::sun::star::uno::Reference<::com::sun::star::task::XInteractionRequest>&) /* throw (uno::RuntimeException, ::std::exception) */;
 
  private:
   ACE_UNIMPLEMENTED_FUNC (Test_I_Stream_DocumentHandler (const Test_I_Stream_DocumentHandler&))
   ACE_UNIMPLEMENTED_FUNC (Test_I_Stream_DocumentHandler& operator= (const Test_I_Stream_DocumentHandler&))
 
-  uno::Reference<task::XInteractionRequestStringResolver> resolver_;
+  ::com::sun::star::uno::Reference<::com::sun::star::task::XInteractionRequestStringResolver> resolver_;
 };
 
 //////////////////////////////////////////
@@ -78,7 +76,7 @@ class Test_I_Stream_SpreadsheetWriter
                                                       Test_I_Stream_Message,
                                                       Test_I_Stream_SessionMessage,
                                                       struct Test_I_Trending_SessionData,
-                                                      sheet::XSpreadsheetDocument>
+                                                      ::com::sun::star::sheet::XSpreadsheetDocument>
 {
   typedef Stream_Module_LibreOffice_Document_Writer_T<ACE_MT_SYNCH,
                                                       Common_TimePolicy_t,
@@ -87,7 +85,7 @@ class Test_I_Stream_SpreadsheetWriter
                                                       Test_I_Stream_Message,
                                                       Test_I_Stream_SessionMessage,
                                                       struct Test_I_Trending_SessionData,
-                                                      sheet::XSpreadsheetDocument> inherited;
+                                                      ::com::sun::star::sheet::XSpreadsheetDocument> inherited;
 
  public:
   Test_I_Stream_SpreadsheetWriter (ISTREAM_T*); // stream handle
@@ -102,8 +100,8 @@ class Test_I_Stream_SpreadsheetWriter
   ACE_UNIMPLEMENTED_FUNC (Test_I_Stream_SpreadsheetWriter (const Test_I_Stream_SpreadsheetWriter&))
   ACE_UNIMPLEMENTED_FUNC (Test_I_Stream_SpreadsheetWriter& operator= (const Test_I_Stream_SpreadsheetWriter&))
 
-  uno::Reference<sheet::XSpreadsheetDocument> document_;
-  Test_I_Stream_DocumentHandler*              handler_2;
+  ::com::sun::star::uno::Reference<::com::sun::star::sheet::XSpreadsheetDocument> document_;
+  Test_I_Stream_DocumentHandler*                                                  handler_2;
 };
 
 // declare module

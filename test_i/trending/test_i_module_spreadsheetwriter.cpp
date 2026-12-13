@@ -60,7 +60,7 @@ Test_I_Stream_DocumentHandler::Test_I_Stream_DocumentHandler ()
 }
 
 void
-Test_I_Stream_DocumentHandler::initialize (uno::Reference<uno::XComponentContext>& context_in)
+Test_I_Stream_DocumentHandler::initialize (::com::sun::star::uno::Reference<::com::sun::star::uno::XComponentContext>& context_in)
 {
   NETWORK_TRACE (ACE_TEXT ("Test_I_Stream_DocumentHandler::initialize"));
 
@@ -80,7 +80,7 @@ Test_I_Stream_DocumentHandler::initialize (uno::Reference<uno::XComponentContext
 }
 
 void SAL_CALL
-Test_I_Stream_DocumentHandler::handle (const uno::Reference<task::XInteractionRequest>& request_in)
+Test_I_Stream_DocumentHandler::handle (const ::com::sun::star::uno::Reference<::com::sun::star::task::XInteractionRequest>& request_in)
 {
   NETWORK_TRACE (ACE_TEXT ("Test_I_Stream_DocumentHandler::handle"));
 
@@ -96,12 +96,12 @@ Test_I_Stream_DocumentHandler::handle (const uno::Reference<task::XInteractionRe
   //                                                  RTL_TEXTENCODING_ASCII_US,
   //                                                  OUSTRING_TO_OSTRING_CVTFLAGS).getStr ())));
 
-  uno::Sequence<uno::Reference<task::XInteractionContinuation> > continuations_sequence =
+  ::com::sun::star::uno::Sequence<::com::sun::star::uno::Reference<::com::sun::star::task::XInteractionContinuation> > continuations_sequence =
     request_in->getContinuations ();
-  uno::Any request_any = request_in->getRequest ();
+  ::com::sun::star::uno::Any request_any = request_in->getRequest ();
   ACE_ASSERT (request_any.hasValue ());
-  const uno::Exception* exception_p =
-    static_cast<const uno::Exception*> (request_any.getValue ());
+  const ::com::sun::star::uno::Exception* exception_p =
+    static_cast<const ::com::sun::star::uno::Exception*> (request_any.getValue ());
   ACE_ASSERT (exception_p);
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("document handler: \"%s\"...\n"),
@@ -131,8 +131,9 @@ Test_I_Stream_SpreadsheetWriter::Test_I_Stream_SpreadsheetWriter (ISTREAM_T* str
   } // end IF
 
   handler_2->acquire ();
-  bool result = inherited::interactionHandler_.set (*handler_2,
-                                                    uno::UNO_QUERY);
+  bool result =
+    inherited::interactionHandler_.set (*handler_2,
+                                        ::com::sun::star::uno::UNO_QUERY);
   ACE_ASSERT (inherited::interactionHandler_.is ());
   ACE_ASSERT (result);
 
@@ -173,7 +174,7 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
   ::rtl::OUString absolute_filename_url;
   result_2 = osl_getProcessWorkingDir (&working_directory.pData);
   ACE_ASSERT (result_2 == osl_Process_E_None);
-  uno::Sequence<beans::PropertyValue> document_properties;
+  ::com::sun::star::uno::Sequence<::com::sun::star::beans::PropertyValue> document_properties;
 
   const Test_I_Trending_SessionData_t& session_data_container_r =
     message_inout->getR ();
@@ -187,15 +188,21 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
       //ACE_ASSERT (inherited::configuration_->socketConfigurations);
       //ACE_ASSERT (!inherited::configuration_->socketConfigurations->empty ());
 
-      uno::Reference<lang::XMultiComponentFactory> multi_component_factory_p = NULL; // local
+      ::com::sun::star::uno::Reference<::com::sun::star::lang::XMultiComponentFactory> multi_component_factory_p =
+        NULL; // local
       std::string connection_string = ACE_TEXT_ALWAYS_CHAR ("uno:socket,host=");
       std::ostringstream converter;
       ::rtl::OUString connection_string_2;
-      uno::Reference<bridge::XUnoUrlResolver> url_resolver_p = NULL;
-      uno::Reference<frame::XDesktop2> desktop_p = NULL;
-      uno::Reference<frame::XComponentLoader> component_loader_p = NULL;
-      uno::Reference<beans::XPropertySet> property_set_p = NULL;
-      uno::Reference<sheet::XSpreadsheets> spreadsheets_p = NULL;
+      ::com::sun::star::uno::Reference<::com::sun::star::bridge::XUnoUrlResolver> url_resolver_p =
+        NULL;
+      ::com::sun::star::uno::Reference<::com::sun::star::frame::XDesktop2> desktop_p =
+        NULL;
+      ::com::sun::star::uno::Reference<::com::sun::star::frame::XComponentLoader> component_loader_p =
+        NULL;
+      ::com::sun::star::uno::Reference<::com::sun::star::beans::XPropertySet> property_set_p =
+        NULL;
+      ::com::sun::star::uno::Reference<::com::sun::star::sheet::XSpreadsheets> spreadsheets_p =
+        NULL;
 
       // --> create new frame (see below)
       ::rtl::OUString target_frame_name (RTL_CONSTASCII_USTRINGPARAM (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_LIBREOFFICE_FRAME_BLANK)));
@@ -203,7 +210,7 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
       sal_Int32 search_flags = frame::FrameSearchFlag::AUTO;
       document_properties.realloc (3);
       document_properties[0].Name =
-          ::rtl::OUString (RTL_CONSTASCII_USTRINGPARAM (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_LIBREOFFICE_PROPERTY_FILE_HIDDEN)));
+        ::rtl::OUString (RTL_CONSTASCII_USTRINGPARAM (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_LIBREOFFICE_PROPERTY_FILE_HIDDEN)));
       document_properties[0].Value <<= true;
       document_properties[1].Name =
         ::rtl::OUString (RTL_CONSTASCII_USTRINGPARAM (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_LIBREOFFICE_PROPERTY_FILE_INTERACTIONHANDLER)));
@@ -211,8 +218,7 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
       document_properties[2].Name =
         ::rtl::OUString (RTL_CONSTASCII_USTRINGPARAM (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_LIBREOFFICE_PROPERTY_FILE_MACROEXECCUTIONMODE)));
       document_properties[2].Value <<=
-        document::MacroExecMode::ALWAYS_EXECUTE_NO_WARN;
-
+        ::com::sun::star::document::MacroExecMode::ALWAYS_EXECUTE_NO_WARN;
 
       std::string filename_string =
         Common_OS_Tools::environment (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_DEFAULT_LIBREOFFICE_ENV_UNO_PATH));
@@ -239,7 +245,7 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
   //      result_4 =
       inherited::componentContext_.set (::cppu::defaultBootstrap_InitialComponentContext (absolute_filename_url),
   ////          component_context_p.set (::cppu::bootstrap_InitialComponentContext (registry_p),
-                                        uno::UNO_QUERY);
+                                        ::com::sun::star::uno::UNO_QUERY);
   //    } catch (::uno::Exception& exception_in) {
   //      ACE_DEBUG ((LM_ERROR,
   //                  ACE_TEXT ("%s: caught exception in ::cppu::defaultBootstrap_InitialComponentContext (): \"%s\", aborting\n"),
@@ -254,7 +260,7 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
 
       result_4 =
         multi_component_factory_p.set (inherited::componentContext_->getServiceManager (),
-                                       uno::UNO_QUERY);
+                                       ::com::sun::star::uno::UNO_QUERY);
       ACE_ASSERT (multi_component_factory_p.is ());
       ACE_ASSERT (result_4);
 
@@ -285,15 +291,15 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
       result_4 =
         url_resolver_p.set (multi_component_factory_p->createInstanceWithContext (::rtl::OUString (RTL_CONSTASCII_USTRINGPARAM (ACE_TEXT_ALWAYS_CHAR ("com.sun.star.bridge.UnoUrlResolver"))),
                                                                                   inherited::componentContext_),
-                            uno::UNO_QUERY);
+                            ::com::sun::star::uno::UNO_QUERY);
       ACE_ASSERT (url_resolver_p.is ());
       ACE_ASSERT (result_4);
       //uno::Reference<lang::XComponent>::query (multi_component_factory_p)->dispose ();
       try {
         result_4 =
           property_set_p.set (url_resolver_p->resolve (connection_string_2),
-                              uno::UNO_QUERY);
-      } catch (uno::Exception& exception_in) {
+                              ::com::sun::star::uno::UNO_QUERY);
+      } catch (::com::sun::star::uno::Exception& exception_in) {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%s: caught exception in XUnoUrlResolver::resolve(\"%s\"): \"%s\", aborting\n"),
                     inherited::mod_->name (),
@@ -327,11 +333,12 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
 //      desktop_p =
 //          multi_component_factory_p->createInstanceWithContext (::rtl::OUString (RTL_CONSTASCII_USTRINGPARAM (ACE_TEXT_ALWAYS_CHAR ("com.sun.star.frame.Desktop"))),
 //                                                                inherited::componentContext_);
-      desktop_p = ::com::sun::star::frame::Desktop::create (inherited::componentContext_);
+      desktop_p =
+        ::com::sun::star::frame::Desktop::create (inherited::componentContext_);
       ACE_ASSERT (desktop_p.is ());
       result_4 =
         component_loader_p.set (desktop_p,
-                                uno::UNO_QUERY);
+                                ::com::sun::star::uno::UNO_QUERY);
       ACE_ASSERT (component_loader_p.is () && result_4);
 
       // generate document filename URL
@@ -352,12 +359,12 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
           ::rtl::OUString::createFromAscii (ACE_TEXT_ALWAYS_CHAR (STREAM_DOCUMENT_LIBREOFFICE_FRAME_SPREADSHEET_NEW)); // <-- new file
       try {
         inherited::component_ =
-            component_loader_p->loadComponentFromURL (absolute_filename_url, // URL
-                                                      //rtl::OUString::createFromAscii("private:factory/scalc"),
-                                                      target_frame_name,     // target frame name
-                                                      search_flags,          // search flags
-                                                      document_properties);  // properties
-      } catch (uno::Exception& exception_in) {
+           component_loader_p->loadComponentFromURL (absolute_filename_url, // URL
+                                                     //rtl::OUString::createFromAscii("private:factory/scalc"),
+                                                     target_frame_name,     // target frame name
+                                                     search_flags,          // search flags
+                                                     document_properties);  // properties
+      } catch (::com::sun::star::uno::Exception& exception_in) {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%s: caught exception in XComponentLoader::loadComponentFromURL(\"%s\"): \"%s\", aborting\n"),
                     inherited::mod_->name (),
@@ -380,9 +387,10 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
         return;
       }
       ACE_ASSERT (inherited::component_.is ());
-      uno::Reference<sheet::XSpreadsheetDocument> xSpreadsheetDocument (inherited::component_, uno::UNO_QUERY);
+      uno::Reference<sheet::XSpreadsheetDocument> xSpreadsheetDocument (inherited::component_,
+                                                                        ::com::sun::star::uno::UNO_QUERY);
       result_4 = document_.set (inherited::component_,
-                                uno::UNO_QUERY);
+                                ::com::sun::star::uno::UNO_QUERY);
       ACE_ASSERT (document_.is () && result_4);
       ACE_DEBUG ((LM_DEBUG,
                   ACE_TEXT ("%s: loaded LibreOffice spreadsheet document (was: \"%s\")...\n"),
@@ -392,7 +400,7 @@ Test_I_Stream_SpreadsheetWriter::handleSessionMessage (Test_I_Stream_SessionMess
                                                       OUSTRING_TO_OSTRING_CVTFLAGS).getStr ())));
       try {
         spreadsheets_p = xSpreadsheetDocument->getSheets ();
-      } catch (uno::Exception& exception_in) {
+      } catch (::com::sun::star::uno::Exception& exception_in) {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%s: caught exception in XSpreadSheetDocument::getSheets(): \"%s\", aborting\n"),
                     inherited::mod_->name (),
@@ -417,19 +425,19 @@ error:
     }
     case STREAM_SESSION_MESSAGE_END:
     {
-      uno::Reference<sheet::XSpreadsheets> spreadsheets_p;
+      ::com::sun::star::uno::Reference<::com::sun::star::sheet::XSpreadsheets> spreadsheets_p;
       //uno::Reference<container::XIndexAccess> index_p;
-      uno::Reference<container::XNameAccess> name_p;
-      uno::Any any_p;
-      uno::Reference<sheet::XSpreadsheet> sheet_p;
-      uno::Reference<frame::XStorable> storable_p;
-      uno::Reference<table::XCell> cell_p;
+      ::com::sun::star::uno::Reference<::com::sun::star::container::XNameAccess> name_p;
+      ::com::sun::star::uno::Any any_p;
+      ::com::sun::star::uno::Reference<::com::sun::star::sheet::XSpreadsheet> sheet_p;
+      ::com::sun::star::uno::Reference<::com::sun::star::frame::XStorable> storable_p;
+      ::com::sun::star::uno::Reference<::com::sun::star::table::XCell> cell_p;
       ::rtl::OUString cell_value_string;
       unsigned int column;
       unsigned int row;
-      uno::Reference<table::XCellRange> cell_range_p;
+      ::com::sun::star::uno::Reference<::com::sun::star::table::XCellRange> cell_range_p;
       Test_I_StockRecordsIterator_t iterator = session_data_r.data.begin ();
-      uno::Reference<sheet::XCalculatable> calculatable_p;
+      ::com::sun::star::uno::Reference<::com::sun::star::sheet::XCalculatable> calculatable_p;
       ACE_TCHAR buffer[BUFSIZ];
       ACE_OS::memset (buffer, 0, sizeof (buffer));
       std::string timestamp_string;
@@ -442,7 +450,7 @@ error:
       try {
         spreadsheets_p = document_->getSheets ();
       }
-      catch (com::sun::star::uno::Exception& exception_in) {
+      catch (::com::sun::star::uno::Exception& exception_in) {
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%s: caught exception in XSpreadsheetDocument::getSheets(): \"%s\", returning\n"),
                     inherited::mod_->name (),
@@ -455,7 +463,7 @@ error:
       //result_4 = index_p.set (spreadsheets_p,
       //                        uno::UNO_QUERY);
       result_4 = name_p.set (spreadsheets_p,
-                             uno::UNO_QUERY);
+                             ::com::sun::star::uno::UNO_QUERY);
       ACE_ASSERT (result_4);
       //ACE_ASSERT (index_p.is ());
       ACE_ASSERT (name_p.is ());
@@ -470,7 +478,7 @@ error:
 
       // retrieve a cell range interface handle
       result_4 = cell_range_p.set (sheet_p,
-                                   uno::UNO_QUERY);
+                                   ::com::sun::star::uno::UNO_QUERY);
       ACE_ASSERT (result_4);
       ACE_ASSERT (cell_range_p.is ());
 
@@ -491,8 +499,7 @@ error:
            ++iterator_2)
       { ACE_ASSERT ((*iterator_2).item);
         column = inherited::configuration_->libreOfficeSheetStartColumn;
-        cell_p =
-          cell_range_p->getCellByPosition (column, row);
+        cell_p = cell_range_p->getCellByPosition (column, row);
         ACE_ASSERT (cell_p.is ());
         cell_value_string =
             ::rtl::OUString::createFromAscii ((*iterator_2).item->symbol.c_str ());
@@ -545,7 +552,7 @@ error:
 
       // update any 'dirty' cells
       result_4 = calculatable_p.set (document_,
-                                     uno::UNO_QUERY);
+                                     ::com::sun::star::uno::UNO_QUERY);
       ACE_ASSERT (result_4);
       ACE_ASSERT (calculatable_p.is ());
       calculatable_p->calculate ();
@@ -553,7 +560,7 @@ error:
       if (!session_data_r.data.empty ())
       {
         result_4 = storable_p.set (document_,
-                                   uno::UNO_QUERY);
+                                   ::com::sun::star::uno::UNO_QUERY);
         ACE_ASSERT (result_4);
         ACE_ASSERT (storable_p.is ());
         //ACE_ASSERT (!storable_p->isReadonly ());
@@ -577,7 +584,8 @@ error:
           document_properties[0].Value <<= true;
           document_properties[1].Name =
             ::rtl::OUString (RTL_CONSTASCII_USTRINGPARAM (STREAM_DOCUMENT_LIBREOFFICE_PROPERTY_FILE_INTERACTIONHANDLER));
-          document_properties[1].Value = makeAny (inherited::interactionHandler_);
+          document_properties[1].Value =
+            ::com::sun::star::uno::makeAny (inherited::interactionHandler_);
         } // end IF
         else
           save_as = false;
@@ -587,7 +595,7 @@ error:
                                     document_properties);
           else
             storable_p->store ();
-        } catch (io::IOException exception_in) {
+        } catch (::com::sun::star::io::IOException exception_in) {
           ACE_DEBUG ((LM_ERROR,
                       ACE_TEXT ("%s: caught exception in XStorable::store%s(): \"%s\", returning\n"),
                       inherited::mod_->name (),
