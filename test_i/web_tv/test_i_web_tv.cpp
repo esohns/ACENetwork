@@ -493,7 +493,7 @@ do_parse_configuration_file (const std::string& fileName_in,
 {
   NETWORK_TRACE (ACE_TEXT ("::do_parse_configuration_file"));
 
-     // initialize return value(s)
+  // initialize return value(s)
   configuration_inout.clear ();
 
   ACE_Configuration_Heap configuration_heap;
@@ -1315,9 +1315,6 @@ do_work (const std::string& configurationFile_in,
     } // end IF
     BOOL was_visible_b = false;
     bool show_console_b = false;
-#if defined (_DEBUG)
-    show_console_b = true;
-#endif // _DEBUG
     if (likely (!show_console_b))
       was_visible_b = ShowWindow (window_p, SW_HIDE);
     ACE_UNUSED_ARG (was_visible_b);
