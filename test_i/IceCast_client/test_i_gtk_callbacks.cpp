@@ -32,7 +32,7 @@
 #include "GL/glu.h"
 #endif // ACE_WIN32 || ACE_WIN64
 
-#include "gdk/gdk.h"
+#include "gdk/gdkkeysyms.h"
 #if defined (GTKGL_SUPPORT)
 #if GTK_CHECK_VERSION (3,0,0)
 #if GTK_CHECK_VERSION (3,16,0)
@@ -46,7 +46,6 @@
 #if defined (GTKGLAREA_SUPPORT)
 #include "gtkgl/gdkgl.h"
 #include "gtkgl/gtkglarea.h"
-#else
 #endif /* GTKGLAREA_SUPPORT */
 #endif /* GTK_CHECK_VERSION (3,0,0) */
 #endif /* GTKGL_SUPPORT */
@@ -3237,14 +3236,21 @@ glarea_realize_cb (GtkWidget* widget_in,
   // sanity check(s)
   ACE_ASSERT (widget_in);
 #else
-  GdkGLDrawable* drawable_p =
-    (*modulehandler_configuration_iterator).second.GdkWindow3D;
-  GdkGLContext* context_p =
-    (*modulehandler_configuration_iterator).second.OpenGLContext;
-
   // sanity check(s)
-  ACE_ASSERT (drawable_p);
-  ACE_ASSERT (context_p);
+  ACE_ASSERT (widget_in);
+  //ACE_ASSERT (data_p->configuration);
+  //Test_I_IceCastClient_StreamConfiguration_2_t::ITERATOR_T modulehandler_configuration_iterator =
+  //  data_p->configuration->streamConfiguration_2.find (ACE_TEXT_ALWAYS_CHAR (""));
+  //ACE_ASSERT (modulehandler_configuration_iterator != data_p->configuration->streamConfiguration_2.end ());
+
+  //GdkGLDrawable* drawable_p =
+  //  (*modulehandler_configuration_iterator).second.GdkWindow3D;
+  //GdkGLContext* context_p =
+  //  (*modulehandler_configuration_iterator).second.OpenGLContext;
+
+  //// sanity check(s)
+  //ACE_ASSERT (drawable_p);
+  //ACE_ASSERT (context_p);
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,0,0)
 
@@ -3279,19 +3285,19 @@ glarea_realize_cb (GtkWidget* widget_in,
   if (!gtk_gl_area_make_current (GTK_GL_AREA (widget_in)))
     return;
 #else
-  GdkGLContext* context_p = gtk_gl_area_get_context (GTK_GL_AREA (widget_in));
-  if (!context_p)
-  {
-    ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to gtk_gl_area_get_context(%@), returning\n"),
-                gl_area_p));
-    goto error;
-  } // end IF
+  //GdkGLContext* context_p = gtk_gl_area_get_context (GTK_GL_AREA (widget_in));
+  //if (!context_p)
+  //{
+  //  ACE_DEBUG ((LM_ERROR,
+  //              ACE_TEXT ("failed to gtk_gl_area_get_context(%@), returning\n"),
+  //              gl_area_p));
+  //  goto error;
+  //} // end IF
 
-  bool result = gdk_gl_drawable_make_current (drawable_p,
-                                              context_p);
-  if (!result)
-    return;
+  //bool result = gdk_gl_drawable_make_current (drawable_p,
+  //                                            context_p);
+  //if (!result)
+  //  return;
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,0,0)
 
@@ -3299,10 +3305,10 @@ glarea_realize_cb (GtkWidget* widget_in,
 #else
 #if defined (GTKGLAREA_SUPPORT)
 #else
-  result = gdk_gl_drawable_gl_begin (drawable_p,
-                                     context_p);
-  if (!result)
-    return;
+  //result = gdk_gl_drawable_gl_begin (drawable_p,
+  //                                   context_p);
+  //if (!result)
+  //  return;
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,0,0)
 
@@ -3426,7 +3432,7 @@ glarea_realize_cb (GtkWidget* widget_in,
 #else
 #if defined (GTKGLAREA_SUPPORT)
 #else
-  gdk_gl_drawable_gl_end (drawable_p);
+  //gdk_gl_drawable_gl_end (drawable_p);
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,0,0)
 } // glarea_realize_cb
@@ -3462,14 +3468,21 @@ glarea_unrealize_cb (GtkWidget* widget_in,
   // sanity check(s)
   ACE_ASSERT (widget_in);
 #else
-  GdkGLDrawable* drawable_p =
-    (*modulehandler_configuration_iterator).second.GdkWindow3D;
-  GdkGLContext* context_p =
-    (*modulehandler_configuration_iterator).second.OpenGLContext;
-
   // sanity check(s)
-  ACE_ASSERT (drawable_p);
-  ACE_ASSERT (context_p);
+  ACE_ASSERT (widget_in);
+  //ACE_ASSERT (data_p->configuration);
+  //Test_I_IceCastClient_StreamConfiguration_2_t::ITERATOR_T modulehandler_configuration_iterator =
+  //  data_p->configuration->streamConfiguration_2.find (ACE_TEXT_ALWAYS_CHAR (""));
+  //ACE_ASSERT (modulehandler_configuration_iterator != data_p->configuration->streamConfiguration_2.end ());
+
+  //GdkGLDrawable* drawable_p =
+  //  (*modulehandler_configuration_iterator).second.GdkWindow3D;
+  //GdkGLContext* context_p =
+  //  (*modulehandler_configuration_iterator).second.OpenGLContext;
+
+  //// sanity check(s)
+  //ACE_ASSERT (drawable_p);
+  //ACE_ASSERT (context_p);
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,0,0)
 
@@ -3504,19 +3517,19 @@ glarea_unrealize_cb (GtkWidget* widget_in,
   if (!gtk_gl_area_make_current (GTK_GL_AREA (widget_in)))
     return;
 #else
-  GdkGLContext* context_p = gtk_gl_area_get_context (GTK_GL_AREA (widget_in));
-  if (!context_p)
-  {
-    ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to gtk_gl_area_get_context(%@), returning\n"),
-                gl_area_p));
-    return;
-  } // end IF
+  //GdkGLContext* context_p = gtk_gl_area_get_context (GTK_GL_AREA (widget_in));
+  //if (!context_p)
+  //{
+  //  ACE_DEBUG ((LM_ERROR,
+  //              ACE_TEXT ("failed to gtk_gl_area_get_context(%@), returning\n"),
+  //              gl_area_p));
+  //  return;
+  //} // end IF
 
-  bool result = gdk_gl_drawable_make_current (drawable_p,
-                                              context_p);
-  if (!result)
-    return;
+  //bool result = gdk_gl_drawable_make_current (drawable_p,
+  //                                            context_p);
+  //if (!result)
+  //  return;
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,0,0)
 
@@ -3524,18 +3537,19 @@ glarea_unrealize_cb (GtkWidget* widget_in,
 #else
 #if defined (GTKGLAREA_SUPPORT)
 #else
-  result = gdk_gl_drawable_gl_begin (drawable_p,
-                                     context_p);
-  if (!result)
-    return;
+  //result = gdk_gl_drawable_gl_begin (drawable_p,
+  //                                   context_p);
+  //if (!result)
+  //  return;
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,0,0)
 
+#if defined (GTKGL_SUPPORT)
   if (dummy_vao_i)
   {
-    glDeleteVertexArrays (1, &dummy_vao_i);
-    dummy_vao_i = 0;
+    glDeleteVertexArrays (1, &dummy_vao_i); dummy_vao_i = 0;
   } // end IF
+#endif // GTKGL_SUPPORT
 
 #if defined (PROJECTM_SUPPORT)
   if (data_p->projectMConfiguration->playlist)
@@ -3552,7 +3566,7 @@ glarea_unrealize_cb (GtkWidget* widget_in,
 #else
 #if defined (GTKGLAREA_SUPPORT)
 #else
-  gdk_gl_drawable_gl_end (drawable_p);
+  //gdk_gl_drawable_gl_end (drawable_p);
 #endif // GTKGLAREA_SUPPORT
 #endif // GTK_CHECK_VERSION (3,0,0)
 } // glarea_unrealize_cb
@@ -3778,7 +3792,7 @@ glarea_resize_cb (GtkGLArea* GLArea_in,
 
   //glMatrixMode (GL_MODELVIEW);
 }
-#else
+#else // !GTK_CHECK_VERSION (3,16,0)
 #if defined (GTKGLAREA_SUPPORT)
 void
 glarea_configure_event_cb (GtkWidget* widget_in,
@@ -3917,20 +3931,20 @@ glarea_size_allocate_event_cb (GtkWidget* widget_in,
   struct Test_I_IceCastClient_UI_CBData* data_p =
     static_cast<struct Test_I_IceCastClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p);
-  ACE_ASSERT (data_p->configuration);
-  Test_I_IceCastClient_StreamConfiguration_2_t::ITERATOR_T modulehandler_configuration_iterator =
-    data_p->configuration->streamConfiguration_2.find (ACE_TEXT_ALWAYS_CHAR (""));
-  ACE_ASSERT (modulehandler_configuration_iterator != data_p->configuration->streamConfiguration_2.end ());
-  GdkGLDrawable* drawable_p =
-    (*modulehandler_configuration_iterator).second.GdkWindow3D;
-  GdkGLContext* context_p =
-    (*modulehandler_configuration_iterator).second.OpenGLContext;
-  ACE_ASSERT (drawable_p);
-  ACE_ASSERT (context_p);
+  //ACE_ASSERT (data_p->configuration);
+  //Test_I_IceCastClient_StreamConfiguration_2_t::ITERATOR_T modulehandler_configuration_iterator =
+  //  data_p->configuration->streamConfiguration_2.find (ACE_TEXT_ALWAYS_CHAR (""));
+  //ACE_ASSERT (modulehandler_configuration_iterator != data_p->configuration->streamConfiguration_2.end ());
+  //GdkGLDrawable* drawable_p =
+  //  (*modulehandler_configuration_iterator).second.GdkWindow3D;
+  //GdkGLContext* context_p =
+  //  (*modulehandler_configuration_iterator).second.OpenGLContext;
+  //ACE_ASSERT (drawable_p);
+  //ACE_ASSERT (context_p);
 
-  if (!gdk_gl_drawable_make_current (drawable_p,
-                                     context_p))
-    return;
+  //if (!gdk_gl_drawable_make_current (drawable_p,
+  //                                   context_p))
+  //  return;
 
   glViewport (0, 0,
               allocation_in->width, allocation_in->height);
@@ -3965,37 +3979,37 @@ glarea_draw_cb (GtkWidget* widget_in,
   struct Test_I_IceCastClient_UI_CBData* data_p =
     static_cast<struct Test_I_IceCastClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p);
-  Test_I_IceCastClient_StreamConfiguration_2_t::ITERATOR_T modulehandler_configuration_iterator =
-    data_p->configuration->streamConfiguration_2.find (ACE_TEXT_ALWAYS_CHAR (""));
-  ACE_ASSERT (modulehandler_configuration_iterator != data_p->configuration->streamConfiguration_2.end ());
-  GdkGLDrawable* drawable_p =
-    (*modulehandler_configuration_iterator).second.GdkWindow3D;
-  GdkGLContext* context_p =
-    (*modulehandler_configuration_iterator).second.OpenGLContext;
-  ACE_ASSERT (drawable_p);
-  ACE_ASSERT (context_p);
+  //Test_I_IceCastClient_StreamConfiguration_2_t::ITERATOR_T modulehandler_configuration_iterator =
+  //  data_p->configuration->streamConfiguration_2.find (ACE_TEXT_ALWAYS_CHAR (""));
+  //ACE_ASSERT (modulehandler_configuration_iterator != data_p->configuration->streamConfiguration_2.end ());
+  //GdkGLDrawable* drawable_p =
+  //  (*modulehandler_configuration_iterator).second.GdkWindow3D;
+  //GdkGLContext* context_p =
+  //  (*modulehandler_configuration_iterator).second.OpenGLContext;
+  //ACE_ASSERT (drawable_p);
+  //ACE_ASSERT (context_p);
 
-  bool result = gdk_gl_drawable_make_current (drawable_p,
-                                              context_p);
-  if (!result)
-    return FALSE;
-  result = gdk_gl_drawable_gl_begin (drawable_p,
-                                     context_p);
-  if (!result)
-    return FALSE;
+  //bool result = gdk_gl_drawable_make_current (drawable_p,
+  //                                            context_p);
+  //if (!result)
+  //  return FALSE;
+  //result = gdk_gl_drawable_gl_begin (drawable_p,
+  //                                   context_p);
+  //if (!result)
+  //  return FALSE;
 
   glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   ACE_ASSERT (glGetError () == GL_NO_ERROR);
 
-  gdk_gl_drawable_gl_end (drawable_p);
+  //gdk_gl_drawable_gl_end (drawable_p);
 
-  gdk_gl_drawable_swap_buffers (drawable_p);
+  //gdk_gl_drawable_swap_buffers (drawable_p);
 
   return TRUE;
 }
 #endif // GTKGLAREA_SUPPORT
 #endif /* GTK_CHECK_VERSION (3,16,0) */
-#else
+#else /* !GTK_CHECK_VERSION (3,0,0) */
 #if defined (GTKGLAREA_SUPPORT)
 void
 glarea_configure_event_cb (GtkWidget* widget_in,
@@ -4070,7 +4084,7 @@ glarea_expose_event_cb (GtkWidget* widget_in,
 
   return TRUE;
 } // glarea_expose_event_cb
-#else
+#else // !GTKGLAREA_SUPPORT
 void
 glarea_configure_event_cb (GtkWidget* widget_in,
                            GdkEvent* event_in,
@@ -4126,20 +4140,20 @@ glarea_expose_event_cb (GtkWidget* widget_in,
   GdkWindow* window_p = gtk_widget_get_window (widget_in);
   ACE_ASSERT (window_p);
 
-  GdkGLDrawable* gl_drawable_p = gtk_widget_get_gl_drawable (widget_in);
-  ACE_ASSERT (gl_drawable_p);
-  GdkGLContext* gl_context_p = gtk_widget_get_gl_context (widget_in);
-  ACE_ASSERT (gl_context_p);
+  //GdkGLDrawable* gl_drawable_p = gtk_widget_get_gl_drawable (widget_in);
+  //ACE_ASSERT (gl_drawable_p);
+  //GdkGLContext* gl_context_p = gtk_widget_get_gl_context (widget_in);
+  //ACE_ASSERT (gl_context_p);
 
-  gdk_gl_drawable_gl_begin (gl_drawable_p,
-                            gl_context_p);
+  //gdk_gl_drawable_gl_begin (gl_drawable_p,
+  //                          gl_context_p);
 
   glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   COMMON_GL_ASSERT;
 
-  gdk_gl_drawable_gl_end (gl_drawable_p);
+  //gdk_gl_drawable_gl_end (gl_drawable_p);
 
-  gdk_gl_drawable_swap_buffers (gl_drawable_p);
+  //gdk_gl_drawable_swap_buffers (gl_drawable_p);
 
   return TRUE;
 } // glarea_expose_event_cb
