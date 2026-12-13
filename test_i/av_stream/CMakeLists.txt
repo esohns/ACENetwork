@@ -19,6 +19,7 @@ endif ()
 
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
+
 find_package (ACEStream
               REQUIRED
               CONFIG
@@ -89,9 +90,6 @@ if (UNIX)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../modules/ACEStream/src/modules/net)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../modules/ACEStream/src/modules/stat)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../modules/ACEStream/src/modules/vis)
-
- include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
- include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/client_server)
 elseif (WIN32)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../3rd_party/msvc)
 
@@ -125,11 +123,10 @@ elseif (WIN32)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../ACEStream/src/modules/net)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../ACEStream/src/modules/stat)
  include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../../ACEStream/src/modules/vis)
-
- include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
- include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/client_server)
 endif ()
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../include)
+include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src)
+include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../src/client_server)
 
 include_directories (${CMAKE_CURRENT_SOURCE_DIR}/../../test_i)
 

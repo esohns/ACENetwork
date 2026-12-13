@@ -181,8 +181,7 @@ Test_I_ConnectionStream::initialize (const inherited::CONFIGURATION_T& configura
 
 failed:
   if (reset_setup_pipeline)
-    const_cast<inherited::CONFIGURATION_T&> (configuration_in).configuration_->setupPipeline =
-      setup_pipeline;
+    const_cast<inherited::CONFIGURATION_T&> (configuration_in).configuration_->setupPipeline = setup_pipeline;
   if (!inherited::STREAM_BASE_T::reset ())
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("%s: failed to Stream_Base_T::reset(): \"%m\", continuing\n"),
@@ -777,7 +776,7 @@ continue_2:
       target_filename_string += ACE_TEXT_ALWAYS_CHAR (".mp4");
       ACE_DEBUG ((LM_WARNING,
                   ACE_TEXT ("%s: adjusting target filename \"%s\" to \"%s\"....\n"),
-                  ACE_TEXT (stream_name_string_),
+                  ACE_TEXT (stream_name_string_2),
                   ACE_TEXT (Common_File_Tools::basename ((*iterator).second.second->targetFileName).c_str ()),
                   ACE_TEXT (Common_File_Tools::basename (target_filename_string).c_str ())));
       (*iterator).second.second->targetFileName = target_filename_string;
@@ -800,7 +799,22 @@ continue_2:
     layout_in->append (module_p, branch_2, index_2);
     module_p = NULL;
 #endif // ACE_WIN32 || ACE_WIN64
-  }
+
+    // need to patch output filename *.mp4 --> *.wav
+    if (Common_String_Tools::endswith (Common_String_Tools::tolower ((*iterator).second.second->targetFileName),
+                                       ACE_TEXT_ALWAYS_CHAR (".mp4")))
+    {
+      std::string target_filename_string =
+        Common_File_Tools::cropExtension ((*iterator).second.second->targetFileName);
+      target_filename_string += ACE_TEXT_ALWAYS_CHAR (".wav");
+      ACE_DEBUG ((LM_WARNING,
+                  ACE_TEXT ("%s: adjusting target filename \"%s\" to \"%s\"....\n"),
+                  ACE_TEXT (stream_name_string_2),
+                  ACE_TEXT (Common_File_Tools::basename ((*iterator).second.second->targetFileName).c_str ()),
+                  ACE_TEXT (Common_File_Tools::basename (target_filename_string).c_str ())));
+      (*iterator).second.second->targetFileName = target_filename_string;
+    } // end IF
+  } // end ELSE
 
 #if defined (PROJECTM_SUPPORT)
   ++index_2;
@@ -842,6 +856,13 @@ Test_I_ConnectionStream_2::initialize (const inherited::CONFIGURATION_T& configu
   inherited::CONFIGURATION_T::ITERATOR_T iterator =
     const_cast<inherited::CONFIGURATION_T&> (configuration_in).find (ACE_TEXT_ALWAYS_CHAR (""));
   ACE_ASSERT (iterator != configuration_in.end ());
+  inherited::CONFIGURATION_T::ITERATOR_T iterator_2 =
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+    const_cast<inherited::CONFIGURATION_T&> (configuration_in).find (ACE_TEXT_ALWAYS_CHAR (STREAM_VIS_DIRECT3D_DEFAULT_NAME_STRING));
+#else
+    const_cast<inherited::CONFIGURATION_T&> (configuration_in).find (ACE_TEXT_ALWAYS_CHAR (STREAM_VIS_WAYLAND_WINDOW_DEFAULT_NAME_STRING));
+#endif // ACE_WIN32 || ACE_WIN64
+  ACE_ASSERT (iterator_2 != configuration_in.end ());
   Test_I_SessionManager_2* session_manager_p =
     Test_I_SessionManager_2::SINGLETON_T::instance ();
   ACE_ASSERT (session_manager_p);
@@ -855,7 +876,7 @@ Test_I_ConnectionStream_2::initialize (const inherited::CONFIGURATION_T& configu
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("%s: failed to Stream_Module_Net_IO_Stream_T::initialize(), aborting\n"),
-                ACE_TEXT (stream_name_string_)));
+                ACE_TEXT (stream_name_string_2)));
     goto failed;
   } // end IF
   const_cast<inherited::CONFIGURATION_T&> (configuration_in).configuration_->setupPipeline =
@@ -867,7 +888,7 @@ Test_I_ConnectionStream_2::initialize (const inherited::CONFIGURATION_T& configu
   // *TODO*: remove type inferences
   session_data_p->targetFileName = (*iterator).second.second->targetFileName;
 
-  (*iterator).second.second->resize = this;
+  (*iterator_2).second.second->resize = this;
 
   // ---------------------------------------------------------------------------
 
@@ -876,7 +897,7 @@ Test_I_ConnectionStream_2::initialize (const inherited::CONFIGURATION_T& configu
     {
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("%s: failed to set up pipeline, aborting\n"),
-                  ACE_TEXT (stream_name_string_)));
+                  ACE_TEXT (stream_name_string_2)));
       goto failed;
     } // end IF
 
@@ -895,7 +916,7 @@ failed:
   if (!inherited::STREAM_BASE_T::reset ())
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("%s: failed to Stream_Base_T::reset(): \"%m\", continuing\n"),
-                ACE_TEXT (stream_name_string_)));
+                ACE_TEXT (stream_name_string_2)));
 
   return false;
 }
@@ -1020,7 +1041,7 @@ Test_I_ConnectionStream_3::initialize (const inherited::CONFIGURATION_T& configu
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("%s: failed to Stream_Module_Net_IO_Stream_T::initialize(), aborting\n"),
-                ACE_TEXT (stream_name_string_)));
+                ACE_TEXT (stream_name_string_3)));
     goto failed;
   } // end IF
   const_cast<inherited::CONFIGURATION_T&> (configuration_in).configuration_->setupPipeline =
@@ -1039,7 +1060,7 @@ Test_I_ConnectionStream_3::initialize (const inherited::CONFIGURATION_T& configu
     {
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("%s: failed to set up pipeline, aborting\n"),
-                  ACE_TEXT (stream_name_string_)));
+                  ACE_TEXT (stream_name_string_3)));
       goto failed;
     } // end IF
 
@@ -1058,7 +1079,7 @@ failed:
   if (!inherited::STREAM_BASE_T::reset ())
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("%s: failed to Stream_Base_T::reset(): \"%m\", continuing\n"),
-                ACE_TEXT (stream_name_string_)));
+                ACE_TEXT (stream_name_string_3)));
 
   return false;
 }

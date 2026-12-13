@@ -1903,14 +1903,14 @@ togglebutton_connect_toggled_cb (GtkToggleButton* toggleButton_in,
     struct Net_UserData user_data_s;
 
     // retrieve buffer size
-    spin_button_p =
-      GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
-                                               ACE_TEXT_ALWAYS_CHAR (TEST_I_UI_GTK_SPINBUTTON_BUFFERSIZE_NAME)));
-    ACE_ASSERT (spin_button_p);
-    static_cast<Test_I_IceCastClient_ConnectionConfiguration_t*> ((*iterator_2).second)->socketConfiguration.bufferSize =
-      static_cast<unsigned int> (gtk_spin_button_get_value_as_int (spin_button_p));
-    static_cast<Test_I_IceCastClient_ConnectionConfiguration_t*> ((*iterator_5).second)->socketConfiguration.bufferSize =
-      static_cast<unsigned int> (gtk_spin_button_get_value_as_int (spin_button_p));
+    // spin_button_p =
+    //   GTK_SPIN_BUTTON (gtk_builder_get_object ((*iterator).second.second,
+    //                                            ACE_TEXT_ALWAYS_CHAR (TEST_I_UI_GTK_SPINBUTTON_BUFFERSIZE_NAME)));
+    // ACE_ASSERT (spin_button_p);
+    // static_cast<Test_I_IceCastClient_ConnectionConfiguration_t*> ((*iterator_2).second)->socketConfiguration.bufferSize =
+    //   static_cast<unsigned int> (gtk_spin_button_get_value_as_int (spin_button_p));
+    // static_cast<Test_I_IceCastClient_ConnectionConfiguration_t*> ((*iterator_5).second)->socketConfiguration.bufferSize =
+    //   static_cast<unsigned int> (gtk_spin_button_get_value_as_int (spin_button_p));
 
     (*iterator_3).second.second->parserConfiguration->messageQueue = NULL;
     (*iterator_4).second.second->parserConfiguration->messageQueue = NULL;

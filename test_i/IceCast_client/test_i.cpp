@@ -905,6 +905,7 @@ do_work (bool debugParser_in,
   struct Test_I_IceCastClient_ModuleHandlerConfiguration_2 modulehandler_configuration_2_2; // LibAV_Filter_2
   struct Test_I_IceCastClient_ModuleHandlerConfiguration_2 modulehandler_configuration_2_3; // Delay_2 (Video-)
   struct Test_I_IceCastClient_ModuleHandlerConfiguration_2 modulehandler_configuration_2_4; // Resize (Video-)
+  struct Test_I_IceCastClient_ModuleHandlerConfiguration_2 modulehandler_configuration_2_4a; // Display (Video-)
   struct Test_I_IceCastClient_ModuleHandlerConfiguration_2 modulehandler_configuration_2_5; // Encoder
   struct Test_I_IceCastClient_ModuleHandlerConfiguration_2 modulehandler_configuration_2_6; // Convert (to NV12)
   struct Test_I_IceCastClient_ModuleHandlerConfiguration_2 modulehandler_configuration_2_7; // Convert (to RGB32)
@@ -1186,6 +1187,16 @@ do_work (bool debugParser_in,
   configuration_in.streamConfiguration_2.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR (STREAM_VIS_LIBAV_RESIZE_DEFAULT_NAME_STRING),
                                                                  std::make_pair (&module_configuration,
                                                                                  &modulehandler_configuration_2_4)));
+
+  modulehandler_configuration_2_4a = modulehandler_configuration_2_4;
+  modulehandler_configuration_2_4a.handleResize = true;
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  configuration_in.streamConfiguration_2.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR (STREAM_VIS_DIRECT3D_DEFAULT_NAME_STRING),
+#else
+  configuration_in.streamConfiguration_2.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR (STREAM_VIS_WAYLAND_WINDOW_DEFAULT_NAME_STRING),
+#endif // ACE_WIN32 || ACE_WIN64
+                                                                 std::make_pair (&module_configuration,
+                                                                                 &modulehandler_configuration_2_4a)));
 
   modulehandler_configuration_2_5 = modulehandler_configuration_2;
   modulehandler_configuration_2_5.codecConfiguration = &codec_configuration_2;
