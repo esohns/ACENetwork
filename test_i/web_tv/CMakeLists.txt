@@ -1,13 +1,13 @@
 set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../modules/Common/scripts;${CMAKE_CURRENT_SOURCE_DIR}/../../../Common/scripts")
-set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../scripts")
-include (PreScannerParserImplementation)
-include (SetScannerParserImplementation)
-
 include (ffmpeg)
 include (ImageMagick)
 
 set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../modules/ACEStream/src/modules/dec/scripts;${CMAKE_CURRENT_SOURCE_DIR}/../../../ACEStream/src/modules/dec/scripts")
 include (faad)
+
+set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../scripts")
+include (PreScannerParserImplementation)
+include (SetScannerParserImplementation)
 
 if (UNIX)
  pkg_check_modules (PKG_ALSA REQUIRED alsa)
@@ -236,11 +236,11 @@ target_link_libraries (${EXECUTABLE} PUBLIC ${PROJECT_NAME}_Test_I)
 target_precompile_headers (${EXECUTABLE}
                            PUBLIC stdafx.h)
 
-if (UNIX)
- if (GTK_USE)
-  set_target_properties (${EXECUTABLE} PROPERTIES ENABLE_EXPORTS TRUE)
- endif (GTK_USE)
-endif (UNIX)
+#if (UNIX)
+# if (GTK_USE)
+#  set_target_properties (${EXECUTABLE} PROPERTIES ENABLE_EXPORTS TRUE)
+# endif (GTK_USE)
+#endif (UNIX)
 
 set (configuration_file "etc/web_tv.ini")
 set (ui_definition_file "")
@@ -273,28 +273,24 @@ if (WIN32)
 elseif (UNIX)
   install (FILES
            ${configuration_file}
-           etc/test_u.gtk2
-           etc/test_u.gtk3
-           etc/test_u.xrc
+           ${ui_definition_file}
            ${ui_rc_file}
            DESTINATION "etc/${PROJECT_NAME}/${EXECUTABLE}" COMPONENT config)
 endif ()
 
 ##########################################
 
-set (configuration_file "${CMAKE_SOURCE_DIR}/test_i/web_tv/${configuration_file}")
-set (ui_definition_file "${CMAKE_SOURCE_DIR}/test_i/web_tv/${ui_definition_file}")
-set (ui_rc_file "${CMAKE_SOURCE_DIR}/test_i/web_tv/${ui_rc_file}")
+#set (configuration_file "${CMAKE_SOURCE_DIR}/test_i/web_tv/${configuration_file}")
+#set (ui_definition_file "${CMAKE_SOURCE_DIR}/test_i/web_tv/${ui_definition_file}")
+#set (ui_rc_file "${CMAKE_SOURCE_DIR}/test_i/web_tv/${ui_rc_file}")
 
 if (UNIX)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
-                         ARGS "-c${configuration_file} -e${ui_rc_file} -g${ui_definition_file} -l -r -t -z"
+                         COMMAND ${COMMAND}
+                         ARGS "-l -r -t -z"
 #                         FORWARD_ARGS
-                         RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ATCD/ACE/lib
-                                              ${PROJECT_SOURCE_DIR}/../Common/cmake/src/Debug
-                                              ${PROJECT_SOURCE_DIR}/cmake/src/Debug
-                                              ${PROJECT_SOURCE_DIR}/cmake/src/modules/dev/Debug
-                                              /usr/local/lib
+                         RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ACE/ACE/lib
                          WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/test_i/web_tv
 #                         ENVIRONMENT foo=bar)
                          ENVIRONMENT LIBVA_DRIVER_NAME=i965)
@@ -322,8 +318,7 @@ elseif (WIN32)
  file (TO_CMAKE_PATH "${ffmpeg_2_LIB_DIR}" FFMPEG_2_PATH)
  file (TO_CMAKE_PATH "${ImageMagick_LIB_DIR}" IMAGEMAGICK_PATH)
  file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIBRARY_PATH)
- set (RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                           ${ANTLR_PATH}
+ set (RUNTIME_LIBRARY_DIRS ${ANTLR_PATH}
                            ${SSL_PATH}
                            ${FAAD_PATH}
                            ${VCPKG_LIB_PATH}
@@ -338,6 +333,6 @@ elseif (WIN32)
                          ARGS "-l -r -t -z"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
-                         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/test_i/web_tv
+                         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/test_i/${EXECUTABLE}
                          ENVIRONMENT foo=bar)
 endif ()

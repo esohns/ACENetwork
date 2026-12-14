@@ -1,12 +1,12 @@
-include (rapidjson)
-
 set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../modules/Common/scripts;${CMAKE_CURRENT_SOURCE_DIR}/../../../Common/scripts")
-set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../scripts")
-include (PreScannerParserImplementation)
-include (SetScannerParserImplementation)
+include (rapidjson)
 
 include (ffmpeg)
 include (ImageMagick)
+
+set (CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH};${CMAKE_CURRENT_SOURCE_DIR}/../../scripts")
+include (PreScannerParserImplementation)
+include (SetScannerParserImplementation)
 
 if (UNIX)
  pkg_check_modules (PKG_ALSA REQUIRED alsa)
@@ -26,7 +26,7 @@ find_package (Common
               NO_DEFAULT_PATH)
 if (NOT EXISTS ${Common_DIR})
  message (FATAL_ERROR "could not find package \"Common\", aborting")
-endif ()
+endif (NOT EXISTS ${Common_DIR})
 
 find_package (ACEStream
               REQUIRED
@@ -36,14 +36,14 @@ find_package (ACEStream
               NO_DEFAULT_PATH)
 if (NOT EXISTS ${ACEStream_DIR})
  message (FATAL_ERROR "could not find package \"ACEStream\", aborting")
-endif ()
+endif (NOT EXISTS ${ACEStream_DIR})
 
 if (RAPIDJSON_SUPPORT)
  include_directories (${RAPIDJSON_INCLUDE_DIRS})
 endif (RAPIDJSON_SUPPORT)
-if (LIBXML2_SUPPORT)
- include_directories (${LIBXML2_INCLUDE_DIRS})
-endif (LIBXML2_SUPPORT)
+#if (LIBXML2_SUPPORT)
+# include_directories (${LIBXML2_INCLUDE_DIRS})
+#endif (LIBXML2_SUPPORT)
 if (FFMPEG_SUPPORT)
  include_directories (${ffmpeg_INCLUDE_DIRS})
 endif (FFMPEG_SUPPORT)
@@ -168,9 +168,9 @@ endif (UNIX)
 if (FFMPEG_SUPPORT)
  target_link_libraries (${EXECUTABLE} PUBLIC ${ffmpeg_LIBRARIES})
 endif (FFMPEG_SUPPORT)
-if (LIBXML2_SUPPORT)
- target_link_libraries (${EXECUTABLE} PUBLIC ${LIBXML2_LIBRARIES})
-endif (LIBXML2_SUPPORT)
+#if (LIBXML2_SUPPORT)
+# target_link_libraries (${EXECUTABLE} PUBLIC ${LIBXML2_LIBRARIES})
+#endif (LIBXML2_SUPPORT)
 if (SSL_SUPPORT)
  target_link_libraries (${EXECUTABLE} PUBLIC ${SSL_LIBRARIES})
  target_link_libraries (${EXECUTABLE} PUBLIC ${ACE_SSL_LIBRARY})
@@ -196,7 +196,6 @@ target_link_libraries (${EXECUTABLE} PUBLIC ACEStream)
 target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_Device)
 target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_Decoder)
 target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_File)
-#target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_HTML)
 if (WIN32)
  target_link_libraries (${EXECUTABLE} PUBLIC ACEStream_MediaFramework)
 endif (WIN32)
@@ -293,25 +292,27 @@ if (WIN32)
                 ${LIB_ROOT}/zlib/build/Release/zlib.dll
                 ${LIB_ROOT}/../bin/yt-dlp.exe
           DESTINATION bin COMPONENT bin)
- install (FILES ${ui_definition_file}
+ install (FILES
+          ${ui_definition_file}
           DESTINATION "etc/${EXECUTABLE}" COMPONENT config)
 elseif (UNIX)
-  install (FILES
-           ${${EXECUTABLE}_EXE_CFG}
-           DESTINATION "etc/${PROJECT_NAME}/${EXECUTABLE}" COMPONENT config)
+ install (FILES
+          ${ui_definition_file}
+          DESTINATION "etc/${PROJECT_NAME}/${EXECUTABLE}" COMPONENT config)
+ install (FILES
+          ${LIB_ROOT}/../bin/yt-dlp_linux
+          DESTINATION bin COMPONENT bin)
 endif ()
 
 ##########################################
 
 if (UNIX)
+ file (TO_NATIVE_PATH "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_BUILD_TYPE}/${EXECUTABLE}" COMMAND)
  create_target_launcher (${EXECUTABLE}
+                         COMMAND ${COMMAND}
                          ARGS "-l -r -t"
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${PROJECT_SOURCE_DIR}/modules/ATCD/ACE/lib
-                                              ${PROJECT_SOURCE_DIR}/../Common/cmake/src/Debug
-                                              ${PROJECT_SOURCE_DIR}/cmake/src/Debug
-                                              ${PROJECT_SOURCE_DIR}/cmake/src/modules/dev/Debug
-                                              /usr/local/lib
                          WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/test_i/${EXECUTABLE}
                          ENVIRONMENT foo=bar)
 elseif (WIN32)
@@ -329,14 +330,13 @@ elseif (WIN32)
  # *NOTE*: ffmpeg was built with "vcpkg-libpng" support, so now there is a new dependency to zlib1.dll, liblzma.dll, iconv-2.dll :-(
  file (TO_CMAKE_PATH "${VCPKG_BIN_DIR}" VCPKG_LIB_PATH)
  file (TO_CMAKE_PATH "${VCPKG_RELEASE_BIN_DIR}" VCPKG_LIB_PATH_2)
- if (LIBXML2_SUPPORT)
-  file (TO_CMAKE_PATH "${LIBXML2_LIB_DIR}" LIBXML2_PATH)
- endif (LIBXML2_SUPPORT)
+# if (LIBXML2_SUPPORT)
+#  file (TO_CMAKE_PATH "${LIBXML2_LIB_DIR}" LIBXML2_PATH)
+# endif (LIBXML2_SUPPORT)
  file (TO_CMAKE_PATH "${ffmpeg_LIB_DIR}" FFMPEG_PATH)
  file (TO_CMAKE_PATH "${ImageMagick_LIB_DIR}" IMAGEMAGICK_PATH)
  file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIBRARY_PATH)
- set (RUNTIME_LIBRARY_DIRS ${LIBXML2_PATH}
-                           ${SSL_PATH}
+ set (RUNTIME_LIBRARY_DIRS ${SSL_PATH}
                            ${VCPKG_LIB_PATH}
                            ${VCPKG_LIB_PATH_2}
                            ${FFMPEG_PATH}
