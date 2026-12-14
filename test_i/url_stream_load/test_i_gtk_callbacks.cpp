@@ -41,6 +41,8 @@ extern "C"
 #endif /* __cplusplus */
 #endif // FFMPEG_SUPPORT
 
+#include "gdk/gdkkeysyms.h"
+
 #include <limits>
 #include <sstream>
 
@@ -1664,6 +1666,7 @@ button_load_clicked_cb (GtkWidget* widget_in,
   
   // retrieve title/formats/URLs
   std::string json_string = executeYtdl (URL_string);
+#if defined (RAPIDJSON_SUPPORT)
   if (data_p->formats.Parse (json_string.c_str ()).HasParseError ())
   {
     ACE_DEBUG ((LM_ERROR,
@@ -1677,6 +1680,7 @@ button_load_clicked_cb (GtkWidget* widget_in,
     data_p->formats[ACE_TEXT_ALWAYS_CHAR ("title")];
   ACE_ASSERT (title_value_r.IsString ());
   data_p->title = title_value_r.GetString ();
+#endif // RAPIDJSON_SUPPORT
 
   // populate comboboxes with formats
   GtkTreeIter iterator_2;
@@ -1688,6 +1692,7 @@ button_load_clicked_cb (GtkWidget* widget_in,
   enum AVCodecID codec_id_e = AV_CODEC_ID_NONE;
   std::string container_string, input_format_string, protocol_string;
 
+#if defined (RAPIDJSON_SUPPORT)
   const rapidjson::Value* formats_value_p =
     data_p->formats.HasMember (ACE_TEXT_ALWAYS_CHAR ("requested_formats")) ? &data_p->formats[ACE_TEXT_ALWAYS_CHAR ("requested_formats")]
                                                                            : &data_p->formats;
@@ -2004,6 +2009,7 @@ button_load_clicked_cb (GtkWidget* widget_in,
                           7, protocol_string.c_str (),
                           -1);
   } // end FOR
+#endif // RAPIDJSON_SUPPORT
 
 continue_:
   GtkComboBox* combo_box_p =
@@ -2185,10 +2191,12 @@ togglebutton_connect_toggled_cb (GtkToggleButton* toggleButton_in,
     //  static_cast<int> (gtk_spin_button_get_value_as_int (spin_button_p));
 
     // retrieve stream URLs and format
+#if defined (RAPIDJSON_SUPPORT)
     const rapidjson::Value* formats_value_p =
       (data_p->formats.HasMember (ACE_TEXT_ALWAYS_CHAR ("requested_formats"))) ? &data_p->formats[ACE_TEXT_ALWAYS_CHAR ("requested_formats")]
                                                                                : NULL;
     data_p->isCombinedAVStream = (formats_value_p == NULL);
+#endif // RAPIDJSON_SUPPORT
 
     GtkComboBox* combo_box_p =
       GTK_COMBO_BOX (gtk_builder_get_object ((*iterator).second.second,
@@ -2212,13 +2220,16 @@ togglebutton_connect_toggled_cb (GtkToggleButton* toggleButton_in,
     ACE_ASSERT (G_VALUE_TYPE (&value) == G_TYPE_UINT);
     guint format_index_i = g_value_get_uint (&value);
     g_value_unset (&value);
+    std::string URL_string;
+#if defined (RAPIDJSON_SUPPORT)
     const rapidjson::Value& format_value_r =
       formats_value_p ? formats_value_p->operator[] (format_index_i) :
                         data_p->formats;
     ACE_ASSERT (format_value_r.HasMember (ACE_TEXT_ALWAYS_CHAR ("url")));
     const rapidjson::Value& url_value_r = format_value_r[ACE_TEXT_ALWAYS_CHAR ("url")];
     ACE_ASSERT (url_value_r.IsString ());
-    std::string URL_string = url_value_r.GetString ();
+    URL_string = url_value_r.GetString ();
+#endif // RAPIDJSON_SUPPORT
     if (data_p->isCombinedAVStream)
       (*iterator_1d_).second.second->URL = URL_string;
     else
@@ -2303,13 +2314,16 @@ togglebutton_connect_toggled_cb (GtkToggleButton* toggleButton_in,
     ACE_ASSERT (G_VALUE_TYPE (&value) == G_TYPE_UINT);
     format_index_i = g_value_get_uint (&value);
     g_value_unset (&value);
+    std::string URL_string_2;
+#if defined (RAPIDJSON_SUPPORT)
     const rapidjson::Value& format_value_2 =
       formats_value_p ? formats_value_p->operator[] (format_index_i) :
                         data_p->formats;
     ACE_ASSERT (format_value_2.HasMember (ACE_TEXT_ALWAYS_CHAR ("url")));
     const rapidjson::Value& url_value_2 = format_value_2[ACE_TEXT_ALWAYS_CHAR ("url")];
     ACE_ASSERT (url_value_2.IsString ());
-    std::string URL_string_2 = url_value_2.GetString ();
+    URL_string_2 = url_value_2.GetString ();
+#endif // RAPIDJSON_SUPPORT
     if (data_p->isCombinedAVStream)
       (*iterator_1d_).second.second->URL = URL_string_2;
     else
@@ -2541,6 +2555,7 @@ togglebutton_connect_toggled_cb (GtkToggleButton* toggleButton_in,
 
 continue_:
     //HTTP_headers.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR ("Host"), hostname_string));
+#if defined (RAPIDJSON_SUPPORT)
     ACE_ASSERT (format_value_r.HasMember (ACE_TEXT_ALWAYS_CHAR ("http_headers")));
     const rapidjson::Value& headers_value_r = format_value_r[ACE_TEXT_ALWAYS_CHAR ("http_headers")];
     ACE_ASSERT (headers_value_r.IsObject ());
@@ -2552,10 +2567,12 @@ continue_:
       HTTP_headers.insert (std::make_pair (iterator_7->name.GetString (),
                                            iterator_7->value.GetString ()));
     } // end FOR
+#endif // RAPIDJSON_SUPPORT
     (*iterator_1_).second.second->HTTPHeaders = HTTP_headers;
 
     HTTP_headers.clear ();
     //HTTP_headers.insert (std::make_pair (ACE_TEXT_ALWAYS_CHAR ("Host"), hostname_string_2));
+#if defined (RAPIDJSON_SUPPORT)
     ACE_ASSERT (format_value_2.HasMember (ACE_TEXT_ALWAYS_CHAR ("http_headers")));
     const rapidjson::Value& headers_value_2 = format_value_2[ACE_TEXT_ALWAYS_CHAR ("http_headers")];
     ACE_ASSERT (headers_value_2.IsObject ());
@@ -2567,6 +2584,7 @@ continue_:
       HTTP_headers.insert (std::make_pair (iterator_7->name.GetString (),
                                            iterator_7->value.GetString ()));
     } // end FOR
+#endif // RAPIDJSON_SUPPORT
     if (protocol_string_2.empty ())
       (*iterator_1b_).second.second->HTTPHeaders = HTTP_headers;
     else
