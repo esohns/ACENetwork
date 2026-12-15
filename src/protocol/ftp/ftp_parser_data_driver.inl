@@ -555,7 +555,7 @@ FTP_ParserDataDriver_T<SessionMessageType>::scan_begin ()
   {
     bufferState_ =
       FTP_Scanner_Data__scan_bytes (fragment_->rd_ptr (),
-                                    fragment_->length (),
+                                    static_cast<int> (fragment_->length ()),
                                     scannerState_);
   } // end ELSE
   if (!bufferState_)

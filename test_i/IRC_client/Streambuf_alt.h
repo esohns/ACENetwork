@@ -273,7 +273,7 @@ class ACE_Streambuf_alt
 
   inline int out_waiting (void)
   {
-    return pptr () - pbase ();
+    return static_cast<int> (pptr () - pbase ());
   }
 #  endif /* ACE_HAS_STANDARD_CPP_LIBRARY */
 };

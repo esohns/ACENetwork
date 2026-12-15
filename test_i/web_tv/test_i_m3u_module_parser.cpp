@@ -102,8 +102,8 @@ Test_I_M3U_Module_Parser::handleDataMessage (Test_I_Message*& message_inout,
       // assume the message contains all of the content; this is problematic and
       // may lead to parsing errors later on
       contentLength_ =
-        (inherited::headFragment_ ? inherited::headFragment_->total_length () + message_inout->total_length ()
-                                  : message_inout->total_length ());
+        static_cast<ACE_UINT32> (inherited::headFragment_ ? inherited::headFragment_->total_length () + message_inout->total_length ()
+                                                          : message_inout->total_length ());
       ACE_DEBUG ((LM_WARNING,
                   ACE_TEXT ("%s: missing \"%s\" HTTP header (assuming %u content byte(s)), continuing\n"),
                   inherited::mod_->name (),
@@ -119,7 +119,7 @@ Test_I_M3U_Module_Parser::handleDataMessage (Test_I_Message*& message_inout,
     } // end ELSE
   } // end IF
   missing_bytes =
-    contentLength_ - (inherited::headFragment_ ? inherited::headFragment_->total_length () : 0)
+    contentLength_ - static_cast<ACE_UINT32> (inherited::headFragment_ ? inherited::headFragment_->total_length () : 0)
                    - message_inout->total_length ();
 
   if (!missing_bytes && append_line_break_b)

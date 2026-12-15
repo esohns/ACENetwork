@@ -57,7 +57,7 @@ class IRC_Message
 
  public:
   IRC_Message (Stream_SessionId_t, // session id
-               unsigned int);      // size
+               size_t);            // size
   // *NOTE*: to be used by allocators
   IRC_Message (Stream_SessionId_t, // session id
                ACE_Data_Block*,    // data block to use

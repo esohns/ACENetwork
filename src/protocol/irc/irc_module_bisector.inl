@@ -620,18 +620,18 @@ IRC_Module_Bisector_T<ACE_SYNCH_USE,
   // create/initialize a new buffer state
 //  // *IMPORTANT NOTE*: length_in IS already adjusted for two trailing \0's
   // *TODO*: cannot use yy_scan_buffer(), as it modifies the input data...
-  //bufferState_ = IRC_IRCBisect__scan_buffer (data_in,
-  //                                                         length_in,
-  //                                                         context_);
+  //bufferState_ = IRC_Bisector__scan_buffer (data_in,
+  //                                          length_in,
+  //                                          context_);
   bufferState_ =
-      IRC_Bisector__scan_bytes (data_in,
-                                length_in,
-                                context_);
+    IRC_Bisector__scan_bytes (data_in,
+                              static_cast<int> (length_in),
+                              context_);
   if (!bufferState_)
   {
     ACE_DEBUG ((LM_ERROR,
-                //ACE_TEXT ("failed to yy_scan_buffer(%@,%d), aborting\n"),
-                ACE_TEXT ("failed to yy_scan_bytes(%@,%d), aborting\n"),
+                //ACE_TEXT ("failed to yy_scan_buffer(%@,%B), aborting\n"),
+                ACE_TEXT ("failed to yy_scan_bytes(%@,%B), aborting\n"),
                 data_in,
                 length_in));
     return false;

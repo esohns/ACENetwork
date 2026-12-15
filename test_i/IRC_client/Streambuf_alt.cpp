@@ -463,7 +463,8 @@ ACE_Streambuf_alt::fillbuf (void)
   // Now, get whatever else may be in the buffer.  This will return if
   // there is nothing in the buffer.
 
-  int bc = this->recv (base (), blen (), this->recv_timeout_);
+  int bc =
+    this->recv (base (), static_cast<ssize_t> (blen ()), this->recv_timeout_);
 
   // recv will give us -1 if there was a problem.  If there was
   // nothing waiting to be read, it will give us 0.  That isn't an
@@ -509,7 +510,7 @@ ACE_Streambuf_alt::streambuf_size (void)
 u_int
 ACE_Streambuf_alt::get_waiting (void)
 {
-  return this->gptr_saved_ - this->eback_saved_;
+  return static_cast<u_int> (this->gptr_saved_ - this->eback_saved_);
 }
 
 // Return the number of bytes in the get area (includes some already
@@ -517,7 +518,7 @@ ACE_Streambuf_alt::get_waiting (void)
 u_int
 ACE_Streambuf_alt::get_avail (void)
 {
-  return this->egptr_saved_ - this->eback_saved_;
+  return static_cast<u_int> (this->egptr_saved_ - this->eback_saved_);
 }
 
 // Return the number of bytes to be 'put' onto the stream media.
@@ -525,7 +526,7 @@ ACE_Streambuf_alt::get_avail (void)
 u_int
 ACE_Streambuf_alt::put_avail (void)
 {
-  return this->pptr_saved_ - this->pbase_saved_;
+  return static_cast<u_int> (this->pptr_saved_ - this->pbase_saved_);
 }
 
 // Typical usage:

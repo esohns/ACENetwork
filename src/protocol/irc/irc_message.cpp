@@ -31,7 +31,7 @@
 #include "irc_tools.h"
 
 IRC_Message::IRC_Message (Stream_SessionId_t sessionId_in,
-                          unsigned int requestedSize_in)
+                          size_t requestedSize_in)
  : inherited (sessionId_in,
               requestedSize_in)
 {
