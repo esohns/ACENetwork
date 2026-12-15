@@ -16,6 +16,7 @@ include (ACE)
 
 string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
+
 find_package (Common
               REQUIRED
               CONFIG
@@ -24,7 +25,7 @@ find_package (Common
               NO_DEFAULT_PATH)
 if (NOT EXISTS ${Common_DIR})
  message (FATAL_ERROR "could not find package \"Common\", aborting")
-endif ()
+endif (NOT EXISTS ${Common_DIR})
 
 find_package (ACEStream
               REQUIRED
@@ -34,24 +35,25 @@ find_package (ACEStream
               NO_DEFAULT_PATH)
 if (NOT EXISTS ${ACEStream_DIR})
  message (FATAL_ERROR "could not find package \"ACEStream\", aborting")
-endif ()
-
-if (UNIX)
-# add_link_options ("LINKER:--as-needed")
-endif (UNIX)
+endif (NOT EXISTS ${ACEStream_DIR})
 
 # ........................................
 
 add_library (${PROJECT_NAME} STATIC "")
 
+if (NETLINK_SUPPORT)
+ target_include_directories (${PROJECT_NAME} PUBLIC
+                             "$<BUILD_INTERFACE:${PKG_NETLINK_INCLUDE_DIRS}>")
+endif (NETLINK_SUPPORT)
 if (SSL_SUPPORT)
- target_include_directories (${PROJECT_NAME} PUBLIC ${SSL_INCLUDE_DIRS})
+ target_include_directories (${PROJECT_NAME} PUBLIC
+                             "$<BUILD_INTERFACE:${SSL_INCLUDE_DIRS}>")
 endif (SSL_SUPPORT)
-if (UNIX)
- if (NETLINK_SUPPORT)
-  target_include_directories (${PROJECT_NAME} PUBLIC ${PKG_NETLINK_INCLUDE_DIRS})
- endif (NETLINK_SUPPORT)
 
+target_include_directories (${PROJECT_NAME} PUBLIC
+                            "$<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>")
+
+if (UNIX)
  if (DHCLIENT_SUPPORT)
 #  set (BIND9_CONFIG_EXECUTABLE /usr/bin/bind9-export-config)
   set (BIND9_CONFIG_EXECUTABLE /usr/bin/bind9-config)
@@ -66,7 +68,8 @@ if (UNIX)
 #  message (STATUS "BIND9_CFLAGS: ${BIND9_CFLAGS}")
   string (REGEX REPLACE "^-I(.+)$" "\\1" BIND9_CFLAGS "${BIND9_CFLAGS}")
 #  message (STATUS "BIND9_CFLAGS: ${BIND9_CFLAGS}")
-  target_include_directories (${PROJECT_NAME} PUBLIC ${BIND9_CFLAGS})
+  target_include_directories (${PROJECT_NAME} PUBLIC
+                              "$<BUILD_INTERFACE:${BIND9_CFLAGS}>")
 #  target_include_directories (${PROJECT_NAME} PUBLIC /usr/include/bind9)
  endif (DHCLIENT_SUPPORT)
 
@@ -255,11 +258,6 @@ if (WIN32)
       ${source_files})
 endif (WIN32)
 
-# Include dir for installed targets
-set (INCLUDE_DIR include/${PROJECT_NAME}-${upstream_version})
-
-#set_target_properties (${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
-
 foreach (source_file ${source_files})
  get_filename_component (abs_source_file ${source_file} ABSOLUTE)
  list (APPEND absolute_source_files
@@ -271,12 +269,11 @@ target_sources (${PROJECT_NAME}
 #                PRIVATE stdafx.cpp
                 PRIVATE stdafx.h
                 ${absolute_source_files})
+
 target_precompile_headers (${PROJECT_NAME}
                            PUBLIC stdafx.h)
 
-#add_library (${PROJECT_NAME} STATIC ${ACENetwork_LIB_SRCS})
-
-#add_dependencies (${ACESTREAM_TARGET_NAME} ACE)
+#add_dependencies (${PROJECT_NAME} ACE)
 
 add_dependencies (${PROJECT_NAME} Common)
 

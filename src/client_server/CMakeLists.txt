@@ -5,18 +5,16 @@ string (REPLACE ${CMAKE_SOURCE_DIR} "" BUILD_PATH_SUFFIX ${CMAKE_BINARY_DIR})
 string (SUBSTRING ${BUILD_PATH_SUFFIX} 1 -1 BUILD_PATH_SUFFIX)
 
 if (SSL_SUPPORT)
- target_include_directories (${PROJECT_NAME}_Client PUBLIC ${SSL_INCLUDE_DIRS})
- target_include_directories (${PROJECT_NAME}_Server PUBLIC ${SSL_INCLUDE_DIRS})
+ target_include_directories (${PROJECT_NAME}_Client PUBLIC
+                             "$<BUILD_INTERFACE:${SSL_INCLUDE_DIRS}>")
+ target_include_directories (${PROJECT_NAME}_Server PUBLIC
+                             "$<BUILD_INTERFACE:${SSL_INCLUDE_DIRS}>")
 endif (SSL_SUPPORT)
-if (UNIX)
-# target_include_directories (${PROJECT_NAME}_Client PUBLIC ${BIND9_CFLAGS})
-# target_include_directories (${PROJECT_NAME}_Server PUBLIC ${BIND9_CFLAGS})
-endif (UNIX)
 
 target_include_directories (${PROJECT_NAME}_Client PUBLIC
-                            $<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>)
+                            "$<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>")
 target_include_directories (${PROJECT_NAME}_Server PUBLIC
-                            $<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>)
+                            "$<BUILD_INTERFACE:${ACE_INCLUDE_DIR}>")
 
 if (UNIX)
  target_include_directories (${PROJECT_NAME}_Client PUBLIC
@@ -159,9 +157,6 @@ target_sources (${PROJECT_NAME}_Client
                 PRIVATE stdafx.h
                 ${absolute_source_files_client})
 
-#set_target_properties (${PROJECT_NAME}_Client PROPERTIES DEFINE_SYMBOL NET_CLIENT_BUILD_DLL)
-#set_target_properties (${PROJECT_NAME}_Client PROPERTIES VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_MICRO} SOVERSION 1)
-
 # add PCH
 target_precompile_headers (${PROJECT_NAME}_Client
                            PUBLIC stdafx.h)
@@ -202,14 +197,9 @@ target_sources (${PROJECT_NAME}_Server
                 ${absolute_source_files_server})
 
 if (WIN32)
-# set_target_properties (${PROJECT_NAME}_Server PROPERTIES DEFINE_SYMBOL _CRT_SECURE_NO_WARNINGS)
-
  target_link_libraries (${PROJECT_NAME}_Server ${ACE_LIBRARY})
  target_link_libraries (${PROJECT_NAME}_Server Common)
 endif ()
-
-#set_target_properties (${PROJECT_NAME}_Server PROPERTIES DEFINE_SYMBOL NET_SERVER_BUILD_DLL)
-#set_target_properties (${PROJECT_NAME}_Server PROPERTIES VERSION ${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_MICRO} SOVERSION 1)
 
 # add PCH
 target_precompile_headers (${PROJECT_NAME}_Server
