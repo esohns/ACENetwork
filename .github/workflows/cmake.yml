@@ -155,13 +155,13 @@ jobs:
      if: ${{ matrix.os=='ubuntu-latest' }}
      run: |
           cd modules/Common
-          cmake -B ${{github.workspace}}/modules/Common/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
+          cmake -B build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
 
    - name: Configure CMake (Common) [Win32]
      if: ${{ matrix.os=='windows-latest' }}
      run: |
           cd modules\\Common
-          cmake -B ${{github.workspace}}\\modules\\Common\\build -DVCPKG_USE=ON -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
+          cmake -B build -DVCPKG_USE=ON -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
      shell: cmd
 
    - name: Build (Common) [UNIX]
@@ -211,14 +211,14 @@ jobs:
    - name: Generate LibreOffice headers (ACEStream) [UNIX]
      if: ${{ matrix.os=='ubuntu-latest' }}
      run: |
-          cd modules/ACEStream/src/modules/doc/scripts
+          cd modules/Common/scripts
           chmod u+x make_oo_headers.sh
           sudo ./make_oo_headers.sh
 
    - name: Generate LibreOffice headers (ACEStream) [Win32]
      if: ${{ matrix.os=='windows-latest' }}
      run: |
-          cd modules\\ACEStream\\src\\modules\\doc\\scripts
+          cd modules\\Common\\scripts
           .\\make_oo_headers.cmd
 
    - name: Apply Patch To (Temporarily) Remove Dependency on ACENetwork  [UNIX]
@@ -243,13 +243,13 @@ jobs:
      if: ${{ matrix.os=='ubuntu-latest' }}
      run: |
           cd modules/ACEStream
-          cmake -B ${{github.workspace}}/modules/ACEStream/build -DCommon_DIR=modules/Common/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
+          cmake -B build -DCommon_DIR=modules/Common/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
 
    - name: Configure CMake (ACEStream) [Win32]
      if: ${{ matrix.os=='windows-latest' }}
      run: |
           cd modules\\ACEStream
-          cmake -B ${{github.workspace}}\\modules\\ACEStream\\build -DCommon_DIR=modules/Common/build -DVCPKG_USE=ON -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
+          cmake -B build -DCommon_DIR=modules/Common/build -DVCPKG_USE=ON -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
      shell: cmd
 
    - name: Build (ACEStream) [UNIX]
@@ -288,7 +288,7 @@ jobs:
      shell: cmd
 
    - name: Build w/o tests
-     run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
+     run: cmake --build build --config ${{env.BUILD_TYPE}}
 
    - name: Remove Patch To (Temporarily) Remove Dependency on ACENetwork  [UNIX]
      if: ${{ matrix.os=='ubuntu-latest' }}
@@ -307,13 +307,13 @@ jobs:
      if: ${{ matrix.os=='ubuntu-latest' }}
      run: |
           cd modules/ACEStream
-          cmake -B ${{github.workspace}}/modules/ACEStream/build -DCommon_DIR=modules/Common/build -DACENetwork_DIR=modules/ACENetwork/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
+          cmake -B build -DCommon_DIR=modules/Common/build -DACENetwork_DIR=modules/ACENetwork/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
 
    - name: Configure CMake (ACEStream) with ACENetwork support [Win32]
      if: ${{ matrix.os=='windows-latest' }}
      run: |
           cd modules\\ACEStream
-          cmake -B ${{github.workspace}}\\modules\\ACEStream\\build -DCommon_DIR=modules/Common/build -DACENetwork_DIR=modules/ACENetwork/build -DVCPKG_USE=ON -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
+          cmake -B build -DCommon_DIR=modules/Common/build -DACENetwork_DIR=modules/ACENetwork/build -DVCPKG_USE=ON -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}}
      shell: cmd
 
    - name: Build (ACEStream) with ACENetwork support [UNIX]
@@ -331,15 +331,15 @@ jobs:
 
    - name: Configure CMake [UNIX]
      if: ${{ matrix.os=='ubuntu-latest' }}
-     run: cmake -B ${{github.workspace}}/build -DCommon_DIR=modules/Common/build -DACEStream_DIR=modules/ACEStream/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DUI_FRAMEWORK=gtk -DBUILD_TEST_U=ON -DBUILD_TEST_I=ON
+     run: cmake -B build -DCommon_DIR=modules/Common/build -DACEStream_DIR=modules/ACEStream/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DUI_FRAMEWORK=gtk -DBUILD_TEST_U=ON -DBUILD_TEST_I=ON
 
    - name: Configure CMake [Win32]
      if: ${{ matrix.os=='windows-latest' }}
-     run: cmake -B ${{github.workspace}}/build -DCommon_DIR=modules/Common/build -DACEStream_DIR=modules/ACEStream/build -DVCPKG_USE=ON -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DUI_FRAMEWORK=gtk -DBUILD_TEST_U=ON -DBUILD_TEST_I=ON
+     run: cmake -B build -DCommon_DIR=modules/Common/build -DACEStream_DIR=modules/ACEStream/build -DVCPKG_USE=ON -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DUI_FRAMEWORK=gtk -DBUILD_TEST_U=ON -DBUILD_TEST_I=ON
      shell: cmd
 
    - name: Build
-     run: cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}}
+     run: cmake --build build --config ${{env.BUILD_TYPE}}
 
    - name: Test
      working-directory: ${{github.workspace}}/build
