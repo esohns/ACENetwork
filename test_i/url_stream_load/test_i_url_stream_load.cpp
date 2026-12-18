@@ -611,7 +611,8 @@ do_work (bool debugParser_in,
                                                        ACE_TEXT_ALWAYS_CHAR (STREAM_MISC_MESSAGEHANDLER_DEFAULT_NAME_STRING));
 
   struct Common_Parser_FlexAllocatorConfiguration allocator_configuration;
-  allocator_configuration.defaultBufferSize = 16384;
+  allocator_configuration.defaultBufferSize =
+    TEST_I_URLSTREAMLOAD_DEFAULT_BUFFER_SIZE;
   allocator_configuration.paddingBytes = AV_INPUT_BUFFER_PADDING_SIZE;
   Stream_AllocatorHeap_T<ACE_MT_SYNCH,
                          struct Common_AllocatorConfiguration> heap_allocator;
