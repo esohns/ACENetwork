@@ -320,7 +320,8 @@ elseif (WIN32)
  file (TO_CMAKE_PATH "${ffmpeg_2_LIB_DIR}" FFMPEG_2_PATH)
  file (TO_CMAKE_PATH "${ImageMagick_LIB_DIR}" IMAGEMAGICK_PATH)
  file (TO_CMAKE_PATH "${ACE_LIB_DIR}" ACE_LIBRARY_PATH)
- set (RUNTIME_LIBRARY_DIRS ${ANTLR_PATH}
+ set (RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
+                           ${ANTLR_PATH}
                            ${SSL_PATH}
                            ${FAAD_PATH}
                            ${VCPKG_LIB_PATH}
@@ -336,5 +337,5 @@ elseif (WIN32)
 #                         FORWARD_ARGS
                          RUNTIME_LIBRARY_DIRS ${RUNTIME_LIBRARY_DIRS}
                          WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/test_i/${EXECUTABLE}
-                         ENVIRONMENT foo=bar)
+                         ENVIRONMENT ${ENVIRONMENT})
 endif ()
