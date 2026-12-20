@@ -231,6 +231,9 @@ struct Test_I_WebTV_UI_CBData
    , dispatch (NULL)
    , audioHandle (ACE_INVALID_HANDLE)
    , videoHandle (ACE_INVALID_HANDLE)
+#if defined (LIBPIPEWIRE_SUPPORT)
+   , pipewireConfiguration (NULL)
+#endif // LIBPIPEWIRE_SUPPORT
    , progressData ()
    , AVStream (NULL)
    , AudioStream (NULL)
@@ -241,6 +244,13 @@ struct Test_I_WebTV_UI_CBData
 #if defined (GTK_USE)
    , videoUpdateEventSourceId (0)
 #endif // GTK_USE
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+   , volumeControl (NULL)
+#else
+   , mixerHandle (NULL)
+   , volumeControl (NULL)
+   , maxVolumeLevel (0)
+#endif // ACE_WIN32 || ACE_WIN64
   {}
 
   struct Test_I_WebTV_Configuration*    configuration;
@@ -252,6 +262,9 @@ struct Test_I_WebTV_UI_CBData
   Common_IDispatch*                     dispatch;
   ACE_HANDLE                            audioHandle; // connection-
   ACE_HANDLE                            videoHandle; // connection-
+#if defined (LIBPIPEWIRE_SUPPORT)
+  struct Stream_MediaFramework_Pipewire_Configuration* pipewireConfiguration;
+#endif // LIBPIPEWIRE_SUPPORT
   struct Test_I_WebTV_UI_ProgressData   progressData;
   Test_I_AVStream*                      AVStream; // input-
   Test_I_AudioStream*                   AudioStream; // input-
@@ -262,6 +275,14 @@ struct Test_I_WebTV_UI_CBData
 #if defined (GTK_USE)
   guint                                 videoUpdateEventSourceId;
 #endif // GTK_USE
+#if defined (ACE_WIN32) || defined (ACE_WIN64)
+  //IAudioEndpointVolume*               volumeControl;
+  ISimpleAudioVolume*                   volumeControl;
+#else
+  snd_mixer_t*                          mixerHandle;
+  snd_mixer_elem_t*                     volumeControl;
+  long                                  maxVolumeLevel;
+#endif // ACE_WIN32 || ACE_WIN64
 };
 
 #endif

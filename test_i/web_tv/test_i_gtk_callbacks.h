@@ -54,7 +54,7 @@ G_MODULE_EXPORT void combobox_channel_changed_cb (GtkWidget*, gpointer);
 G_MODULE_EXPORT void combobox_resolution_changed_cb (GtkWidget*, gpointer);
 G_MODULE_EXPORT void combobox_format_save_changed_cb (GtkWidget*, gpointer);
 G_MODULE_EXPORT void combobox_display_changed_cb (GtkWidget*, gpointer);
-G_MODULE_EXPORT void filechooserbutton_output_directory_set_cb (GtkWidget*, gpointer);
+G_MODULE_EXPORT void scale_volume_value_changed_cb (GtkRange*, gpointer);
 G_MODULE_EXPORT void togglebutton_display_toggled_cb (GtkToggleButton*, gpointer);
 G_MODULE_EXPORT void togglebutton_save_toggled_cb (GtkToggleButton*, gpointer);
 G_MODULE_EXPORT void togglebutton_fullscreen_toggled_cb (GtkToggleButton*, gpointer);

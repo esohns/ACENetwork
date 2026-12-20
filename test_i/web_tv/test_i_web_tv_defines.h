@@ -85,6 +85,7 @@
 #define TEST_I_UI_GTK_LISTSTORE_RESOLUTION_NAME           "liststore_resolution"
 #define TEST_I_UI_GTK_LISTSTORE_SAVE_NAME                 "liststore_save"
 #define TEST_I_UI_GTK_PROGRESSBAR_NAME                    "progressbar"
+#define TEST_I_UI_GTK_SCALE_VOLUME_NAME                   "scale_volume"
 #define TEST_I_UI_GTK_SPINBUTTON_CONNECTIONS_NAME         "spinbutton_connections"
 #define TEST_I_UI_GTK_SPINBUTTON_BYTES_NAME               "spinbutton_bytes"
 #define TEST_I_UI_GTK_SPINBUTTON_DATA_NAME                "spinbutton_data"

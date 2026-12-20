@@ -1056,6 +1056,7 @@ do_work (const std::string& configurationFile_in,
 #if defined (LIBPIPEWIRE_SUPPORT)
   modulehandler_configuration_4b.pipewireConfiguration =
     &pipewire_configuration_s;
+  CBData_in.pipewireConfiguration = &pipewire_configuration_s;
 #endif // LIBPIPEWIRE_SUPPORT
 #endif // ACE_WIN32 || ACE_WIN64
   modulehandler_configuration_4b.allocatorConfiguration =
