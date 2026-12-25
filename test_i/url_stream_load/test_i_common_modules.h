@@ -73,6 +73,10 @@
 #include "http_common.h"
 #include "http_module_parser.h"
 #include "http_module_streamer.h"
+#if defined (ACE_LINUX)
+// *TODO*: remove ASAP
+#define ANTLR_USE
+#endif // ACE_LINUX
 #if defined (REFLEX_USE)
 #include "http_reflex_parser_driver.h"
 #elif defined (ANTLR_USE)
