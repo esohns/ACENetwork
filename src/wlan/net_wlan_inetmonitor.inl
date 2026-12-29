@@ -88,14 +88,14 @@ Net_WLAN_InetMonitor_T<ConfigurationType,
 
   if (!success_in)
   {
-    if (unlikely (retries_ == NET_WLAN_MONITOR_AP_CONNECTION_RETRIES))
+    if (unlikely (inherited::retries_ == NET_WLAN_MONITOR_AP_CONNECTION_RETRIES))
     {
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("\"%s\": failed to connect to %s (SSID was: %s), giving up\n"),
                   ACE_TEXT (Net_Common_Tools::interfaceToString (interfaceIdentifier_in).c_str ()),
                   ACE_TEXT (Net_Common_Tools::LinkLayerAddressToString (reinterpret_cast<unsigned char*> (&ether_addr_s.ether_addr_octet), NET_LINKLAYER_802_11).c_str ()),
                   ACE_TEXT (SSID_in.c_str ())));
-      retries_ = 0;
+      inherited::retries_ = 0;
       inherited::change (NET_WLAN_MONITOR_STATE_SCANNED);
     } // end IF
     else
@@ -105,7 +105,7 @@ Net_WLAN_InetMonitor_T<ConfigurationType,
                   ACE_TEXT (Net_Common_Tools::interfaceToString (interfaceIdentifier_in).c_str ()),
                   ACE_TEXT (Net_Common_Tools::LinkLayerAddressToString (reinterpret_cast<unsigned char*> (&ether_addr_s.ether_addr_octet), NET_LINKLAYER_802_11).c_str ()),
                   ACE_TEXT (SSID_in.c_str ())));
-      ++retries_;
+      ++inherited::retries_;
       inherited::change (NET_WLAN_MONITOR_STATE_CONNECT);
     } // end ELSE
   } // end IF

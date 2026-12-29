@@ -319,7 +319,7 @@ Net_WLAN_Monitor_Base_T<AddressType,
   if (unlikely (isInitialized_))
   {
     if (isActive_)
-      stop ();
+      this->stop ();
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
 #if defined (WLANAPI_SUPPORT)
@@ -699,7 +699,7 @@ continue_:
   {
     restart_b = true;
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-    stop ();
+    this->stop ();
     ACE_ASSERT (!isActive_);
 #endif // ACE_WIN32 || ACE_WIN64
   } // end IF
@@ -716,7 +716,7 @@ continue_:
   if (likely (restart_b))
   {
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
-    start (NULL);
+    this->start (NULL);
     ACE_ASSERT (isActive_);
 #else
 //     initialize (*configuration_);
@@ -792,7 +792,7 @@ Net_WLAN_Monitor_Base_T<AddressType,
   if (likely (isActive_))
   {
     restart_b = true;
-    stop ();
+    this->stop ();
   } // end IF
   ACE_ASSERT (!isActive_);
 
@@ -843,7 +843,7 @@ Net_WLAN_Monitor_Base_T<AddressType,
   } // end IF
 
   if (restart_b)
-    start (NULL);
+    this->start (NULL);
 }
 
 template <typename AddressType,
@@ -2040,7 +2040,7 @@ continue_2:
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("caught exception in Net_WLAN_IMonitorCB::onConnect(\"%s\",%s,true), continuing\n"),
                     ACE_TEXT (Net_Common_Tools::interfaceToString (configuration_->interfaceIdentifier).c_str ()),
-                    ACE_TEXT (SSID ().c_str ())));
+                    ACE_TEXT (this->SSID ().c_str ())));
 #else
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("caught exception in Net_WLAN_IMonitorCB::onConnect(\"%s\",%s,true), continuing\n"),
@@ -2243,7 +2243,7 @@ Net_WLAN_Monitor_Base_T<AddressType,
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("\"%s\"/%s: signal quality changed: %u%%\n"),
               ACE_TEXT (Net_Common_Tools::interfaceToString (interfaceIdentifier_in).c_str ()),
-              ACE_TEXT (SSID ().c_str ()),
+              ACE_TEXT (this->SSID ().c_str ()),
               signalQuality_in));
 #else
   ACE_DEBUG ((LM_DEBUG,
