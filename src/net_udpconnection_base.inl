@@ -478,11 +478,13 @@ Net_UDPConnectionBase_T<ACE_SYNCH_USE,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%u: failed to ACE_OS::closesocket(0x%@): \"%m\", continuing\n"),
-                    id (), inherited::HANDLER_T::writeHandle_));
+                    this->id (),
+                    inherited::HANDLER_T::writeHandle_));
 #else
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%u: failed to ACE_OS::closesocket(%d): \"%m\", continuing\n"),
-                    this->id (), inherited::writeHandle_));
+                    this->id (),
+                    inherited::writeHandle_));
 #endif // ACE_WIN32 || ACE_WIN64
   } // end IF
   inherited::HANDLER_T::writeHandle_ = ACE_INVALID_HANDLE;
@@ -1017,7 +1019,7 @@ Net_AsynchUDPConnectionBase_T<SocketHandlerType,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
       ACE_DEBUG ((LM_ERROR,
                   ACE_TEXT ("%u: failed to HandlerType::handle_close(0x%@,%d): \"%m\", continuing\n"),
-                  id (),
+                  this->id (),
                   handle_h, ACE_Event_Handler::SIGNAL_MASK));
 #else
       ACE_DEBUG ((LM_ERROR,
@@ -1037,11 +1039,13 @@ Net_AsynchUDPConnectionBase_T<SocketHandlerType,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%u: failed to ACE_OS::closesocket(0x%@): \"%m\", continuing\n"),
-                    id (), inherited::writeHandle_));
+                    this->id (),
+                    inherited::writeHandle_));
 #else
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%u: failed to ACE_OS::closesocket(%d): \"%m\", continuing\n"),
-                    this->id (), inherited::writeHandle_));
+                    this->id (),
+                    inherited::writeHandle_));
 #endif // ACE_WIN32 || ACE_WIN64
     inherited::writeHandle_ = ACE_INVALID_HANDLE;
   } // end IF

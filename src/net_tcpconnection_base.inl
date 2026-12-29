@@ -121,7 +121,7 @@ Net_TCPConnectionBase_T<ACE_SYNCH_USE,
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%u: failed to ACE_(SSL_)SOCK_Stream::recv() (handle was: 0x%@): \"%m\", aborting\n"),
-                    id (),
+                    this->id (),
                     handle_in));
 #else
         ACE_DEBUG ((LM_ERROR,
@@ -286,7 +286,7 @@ continue_:
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
         ACE_DEBUG ((LM_ERROR,
                     ACE_TEXT ("%u: failed to ACE_SOCK_Stream::send_n() (handle was: 0x%@): \"%m\", aborting\n"),
-                    id (),
+                    this->id (),
                     handle_in));
 #else
         ACE_DEBUG ((LM_ERROR,

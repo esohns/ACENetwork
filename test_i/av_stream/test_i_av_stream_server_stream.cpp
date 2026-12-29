@@ -175,6 +175,7 @@ Test_I_AVStream_Server_DirectShow_TCPStream::initialize (const CONFIGURATION_T& 
   struct Stream_MediaFramework_DirectShow_AudioVideoFormat format_s;
   Test_I_Server_DirectShow_SessionManager_t* session_manager_p =
     Test_I_Server_DirectShow_SessionManager_t::SINGLETON_T::instance ();
+  Test_I_AVStream_Server_DirectShow_StreamSessionData* session_data_p = NULL;
 
   // sanity check(s)
   ACE_ASSERT (iterator != configuration_in.end ());
@@ -196,8 +197,8 @@ Test_I_AVStream_Server_DirectShow_TCPStream::initialize (const CONFIGURATION_T& 
     setup_pipeline;
   reset_setup_pipeline = false;
 
-  Test_I_AVStream_Server_DirectShow_StreamSessionData& session_data_r =
-    const_cast<Test_I_AVStream_Server_DirectShow_StreamSessionData&> (session_manager_p->getR (inherited::id_));
+  session_data_p =
+    &const_cast<Test_I_AVStream_Server_DirectShow_StreamSessionData&> (session_manager_p->getR (inherited::id_));
   // *TODO*: remove type inferences
   //session_data_r.lock = &(inherited::sessionDataLock_);
   //inherited::state_.sessionData = &session_data_r;
@@ -218,10 +219,10 @@ Test_I_AVStream_Server_DirectShow_TCPStream::initialize (const CONFIGURATION_T& 
 
   // ---------------------------------------------------------------------------
 
-  ACE_ASSERT (session_data_r.formats.empty ());
+  ACE_ASSERT (session_data_p->formats.empty ());
   Stream_MediaFramework_DirectShow_Tools::copy (configuration_in.configuration_->format,
                                                 format_s);
-  session_data_r.formats.push_back (format_s);
+  session_data_p->formats.push_back (format_s);
 
   // ---------------------------------------------------------------------------
 
@@ -240,8 +241,8 @@ error:
   if (reset_setup_pipeline)
     const_cast<inherited::CONFIGURATION_T&> (configuration_in).configuration_->setupPipeline =
       setup_pipeline;
-  if (!session_data_r.formats.empty ())
-    session_data_r.formats.clear ();
+  if (!session_data_p->formats.empty ())
+    session_data_p->formats.clear ();
 
   return false;
 }
@@ -259,6 +260,8 @@ Test_I_AVStream_Server_DirectShow_TCPStream::setFormat (IGraphBuilder* builder_i
 
   IBaseFilter* filter_p = NULL;
   IPin* pin_p = NULL;
+  Common_IInitialize_T<struct _AMMediaType>* iinitialize_p = NULL;
+
   HRESULT result =
     builder_in->FindFilterByName (sourceFilterName_in.c_str (),
                                   &filter_p);
@@ -282,7 +285,7 @@ Test_I_AVStream_Server_DirectShow_TCPStream::setFormat (IGraphBuilder* builder_i
     goto error;
   } // end IF
 
-  Common_IInitialize_T<struct _AMMediaType>* iinitialize_p =
+  iinitialize_p =
     dynamic_cast<Common_IInitialize_T<struct _AMMediaType>*> (pin_p);
   if (!iinitialize_p)
   {
@@ -422,6 +425,7 @@ Test_I_AVStream_Server_DirectShow_UDPStream::initialize (const CONFIGURATION_T& 
   struct Stream_MediaFramework_DirectShow_AudioVideoFormat format_s;
   Test_I_Server_DirectShow_SessionManager_t* session_manager_p =
     Test_I_Server_DirectShow_SessionManager_t::SINGLETON_T::instance ();
+  Test_I_AVStream_Server_DirectShow_StreamSessionData* session_data_p = NULL;
 
   // sanity check(s)
   ACE_ASSERT (iterator != configuration_in.end ());
@@ -443,8 +447,8 @@ Test_I_AVStream_Server_DirectShow_UDPStream::initialize (const CONFIGURATION_T& 
     setup_pipeline;
   reset_setup_pipeline = false;
 
-  Test_I_AVStream_Server_DirectShow_StreamSessionData& session_data_r =
-    const_cast<Test_I_AVStream_Server_DirectShow_StreamSessionData&> (session_manager_p->getR (inherited::id_));
+  session_data_p =
+    &const_cast<Test_I_AVStream_Server_DirectShow_StreamSessionData&> (session_manager_p->getR (inherited::id_));
   // *TODO*: remove type inferences
   //session_data_r.lock = &(inherited::sessionDataLock_);
   //inherited::state_.sessionData = &session_data_r;
@@ -465,10 +469,10 @@ Test_I_AVStream_Server_DirectShow_UDPStream::initialize (const CONFIGURATION_T& 
 
   // ---------------------------------------------------------------------------
 
-  ACE_ASSERT (session_data_r.formats.empty ());
+  ACE_ASSERT (session_data_p->formats.empty ());
   Stream_MediaFramework_DirectShow_Tools::copy (configuration_in.configuration_->format,
                                                 format_s);
-  session_data_r.formats.push_back (format_s);
+  session_data_p->formats.push_back (format_s);
 
   // ---------------------------------------------------------------------------
 
@@ -485,18 +489,17 @@ Test_I_AVStream_Server_DirectShow_UDPStream::initialize (const CONFIGURATION_T& 
 
 error:
   if (reset_setup_pipeline)
-    const_cast<inherited::CONFIGURATION_T&> (configuration_in).configuration_->setupPipeline =
-      setup_pipeline;
-  if (!session_data_r.formats.empty ())
-    session_data_r.formats.clear ();
+    const_cast<inherited::CONFIGURATION_T&> (configuration_in).configuration_->setupPipeline = setup_pipeline;
+  if (!session_data_p->formats.empty ())
+    session_data_p->formats.clear ();
 
   return false;
 }
 
 void
 Test_I_AVStream_Server_DirectShow_UDPStream::setFormat (IGraphBuilder* builder_in,
-                                               const std::wstring& sourceFilterName_in,
-                                               const struct _AMMediaType& mediaType_in)
+                                                        const std::wstring& sourceFilterName_in,
+                                                        const struct _AMMediaType& mediaType_in)
 {
   NETWORK_TRACE (ACE_TEXT ("Test_I_AVStream_Server_DirectShow_UDPStream::setFormat"));
 
@@ -506,6 +509,7 @@ Test_I_AVStream_Server_DirectShow_UDPStream::setFormat (IGraphBuilder* builder_i
 
   IBaseFilter* filter_p = NULL;
   IPin* pin_p = NULL;
+  Common_IInitialize_T<struct _AMMediaType>* iinitialize_p = NULL;
   HRESULT result =
     builder_in->FindFilterByName (sourceFilterName_in.c_str (),
                                   &filter_p);
@@ -529,7 +533,7 @@ Test_I_AVStream_Server_DirectShow_UDPStream::setFormat (IGraphBuilder* builder_i
     goto error;
   } // end IF
 
-  Common_IInitialize_T<struct _AMMediaType>* iinitialize_p =
+  iinitialize_p =
     dynamic_cast<Common_IInitialize_T<struct _AMMediaType>*> (pin_p);
   if (!iinitialize_p)
   {
@@ -692,6 +696,23 @@ Test_I_AVStream_Server_MediaFoundation_TCPStream::initialize (const CONFIGURATIO
   IMFTopology* topology_p = NULL;
   UINT32 item_count = 0;
   ULONG reference_count = 0;
+  bool release_source = false;
+  IMFTopologyNode* topology_node_p = NULL;
+  IMFTopologyNode* topology_node_2 = NULL;
+  TOPOID node_id = 0;
+  IMFPresentationDescriptor* presentation_descriptor_p = NULL;
+  IMFStreamDescriptor* stream_descriptor_p = NULL;
+  BOOL is_selected = FALSE;
+  IMFMediaType* media_type_p = NULL;
+  IMFMediaSink* media_sink_p = NULL;
+  IMFStreamSink* stream_sink_p = NULL;
+  IMFActivate* activate_p = NULL;
+#if COMMON_OS_WIN32_TARGET_PLATFORM (0x0602) // _WIN32_WINNT_WIN8
+  IMFMediaSourceEx* media_source_p = NULL;
+#else
+  IMFMediaSource* media_source_p = NULL;
+#endif // COMMON_OS_WIN32_TARGET_PLATFORM (0x0602)
+
   HRESULT result_2 = CoInitializeEx (NULL,
                                      (COINIT_MULTITHREADED     |
                                       COINIT_DISABLE_OLE1DDE   |
@@ -709,23 +730,6 @@ Test_I_AVStream_Server_MediaFoundation_TCPStream::initialize (const CONFIGURATIO
   // sanity check(s)
   ACE_ASSERT ((*iterator).second.second->sourceFormat);
 
-  bool release_source = false;
-  IMFTopologyNode* topology_node_p = NULL;
-  IMFTopologyNode* topology_node_2 = NULL;
-  TOPOID node_id = 0;
-  IMFPresentationDescriptor* presentation_descriptor_p = NULL;
-  IMFStreamDescriptor* stream_descriptor_p = NULL;
-  BOOL is_selected = FALSE;
-  IMFMediaType* media_type_p = NULL;
-  IMFMediaSink* media_sink_p = NULL;
-  IMFStreamSink* stream_sink_p = NULL;
-  IMFActivate* activate_p = NULL;
-#if COMMON_OS_WIN32_TARGET_PLATFORM(0x0602) // _WIN32_WINNT_WIN8
-  IMFMediaSourceEx* media_source_p = NULL;
-#else
-  IMFMediaSource* media_source_p = NULL;
-#endif // COMMON_OS_WIN32_TARGET_PLATFORM(0x0602)
-
   result_2 = MFCreateTopology (&topology_p);
   if (FAILED (result_2))
   {
@@ -734,7 +738,7 @@ Test_I_AVStream_Server_MediaFoundation_TCPStream::initialize (const CONFIGURATIO
                 ACE_TEXT (Common_Error_Tools::errorToString (result_2).c_str ())));
     goto error;
   } // end IF
-#if COMMON_OS_WIN32_TARGET_PLATFORM(0x0601) // _WIN32_WINNT_WIN7
+#if COMMON_OS_WIN32_TARGET_PLATFORM (0x0601) // _WIN32_WINNT_WIN7
   result_2 = topology_p->SetUINT32 (MF_TOPOLOGY_DXVA_MODE,
                                     MFTOPOLOGY_DXVA_FULL);
   ACE_ASSERT (SUCCEEDED (result_2));
@@ -747,14 +751,14 @@ Test_I_AVStream_Server_MediaFoundation_TCPStream::initialize (const CONFIGURATIO
   result_2 = topology_p->SetUINT32 (MF_TOPOLOGY_STATIC_PLAYBACK_OPTIMIZATIONS,
                                     FALSE);
   ACE_ASSERT (SUCCEEDED (result_2));
-#endif // COMMON_OS_WIN32_TARGET_PLATFORM(0x0601)
-#if COMMON_OS_WIN32_TARGET_PLATFORM(0x0600) // _WIN32_WINNT_VISTA
+#endif // COMMON_OS_WIN32_TARGET_PLATFORM (0x0601)
+#if COMMON_OS_WIN32_TARGET_PLATFORM (0x0600) // _WIN32_WINNT_VISTA
   result_2 = topology_p->SetUINT32 (MF_TOPOLOGY_NO_MARKIN_MARKOUT,
                                     TRUE);
   ACE_ASSERT (SUCCEEDED (result_2));
-#endif // COMMON_OS_WIN32_TARGET_PLATFORM(0x0600)
+#endif // COMMON_OS_WIN32_TARGET_PLATFORM (0x0600)
 
-#if COMMON_OS_WIN32_TARGET_PLATFORM(0x0600) // _WIN32_WINNT_VISTA
+#if COMMON_OS_WIN32_TARGET_PLATFORM (0x0600) // _WIN32_WINNT_VISTA
   result_2 = MFCreateTopologyNode (MF_TOPOLOGY_SOURCESTREAM_NODE,
                                    &topology_node_p);
   if (FAILED (result_2))
@@ -765,7 +769,7 @@ Test_I_AVStream_Server_MediaFoundation_TCPStream::initialize (const CONFIGURATIO
     goto error;
   } // end IF
   ACE_ASSERT (topology_node_p);
-#endif // COMMON_OS_WIN32_TARGET_PLATFORM(0x0600)
+#endif // COMMON_OS_WIN32_TARGET_PLATFORM (0x0600)
   result_2 = topology_node_p->SetUINT32 (MF_TOPONODE_CONNECT_METHOD,
                                          MF_CONNECT_DIRECT);
   ACE_ASSERT (SUCCEEDED (result_2));
