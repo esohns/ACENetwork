@@ -488,6 +488,9 @@ do_initialize_directshow (struct _AMMediaType& sourceAudioMediaType_inout,
 
   HRESULT result = E_FAIL;
   struct _AMMediaType* media_type_p = NULL;
+  struct tagVIDEOINFOHEADER* video_info_header_p = NULL;
+  BOOL result_2;
+  struct tWAVEFORMATEX waveformatex_s;
 
   Stream_MediaFramework_Tools::initialize (STREAM_MEDIAFRAMEWORK_DIRECTSHOW);
 
@@ -508,12 +511,12 @@ do_initialize_directshow (struct _AMMediaType& sourceAudioMediaType_inout,
     goto error;
   } // end IF
   ACE_OS::memset (sourceVideoMediaType_inout.pbFormat, 0, sizeof (struct tagVIDEOINFOHEADER));
-  struct tagVIDEOINFOHEADER* video_info_header_p =
+  video_info_header_p =
     reinterpret_cast<struct tagVIDEOINFOHEADER*> (sourceVideoMediaType_inout.pbFormat);
   ACE_ASSERT (video_info_header_p);
 
   // *NOTE*: empty --> use entire video
-  BOOL result_2 = SetRectEmpty (&video_info_header_p->rcSource);
+  result_2 = SetRectEmpty (&video_info_header_p->rcSource);
   ACE_ASSERT (result_2);
   // *NOTE*: empty --> fill entire buffer
   result_2 = SetRectEmpty (&video_info_header_p->rcTarget);
@@ -575,7 +578,6 @@ do_initialize_directshow (struct _AMMediaType& sourceAudioMediaType_inout,
   outputVideoMediaType_inout = *media_type_p;
   delete (media_type_p); media_type_p = NULL;
 
-  struct tWAVEFORMATEX waveformatex_s;
   ACE_OS::memset (&waveformatex_s, 0, sizeof (struct tWAVEFORMATEX));
   waveformatex_s.wFormatTag = STREAM_DEV_MIC_DEFAULT_FORMAT;
   waveformatex_s.nChannels = STREAM_DEV_MIC_DEFAULT_CHANNELS;
@@ -616,7 +618,9 @@ do_initialize_mediafoundation (IMFMediaType*& sourceMediaType_out,
 
   HRESULT result = E_FAIL;
 
+  HRESULT result_2; 
   struct _GUID subTypeGUID = GUID_NULL;
+  UINT32 frame_size = 0;
 
   // sanity check(s)
   if (sourceMediaType_out)
@@ -653,7 +657,7 @@ do_initialize_mediafoundation (IMFMediaType*& sourceMediaType_out,
     subTypeGUID = MFVideoFormat_RGB24; // fallback
   } // end IF
 
-  HRESULT result_2 = MFCreateMediaType (&sourceMediaType_out);
+  result_2 = MFCreateMediaType (&sourceMediaType_out);
   if (FAILED (result_2))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -702,7 +706,6 @@ do_initialize_mediafoundation (IMFMediaType*& sourceMediaType_out,
   //result_2 = sourceMediaType_out->SetUINT32 (MF_MT_FIXED_SIZE_SAMPLES,
   //                                           1);
   //ACE_ASSERT (SUCCEEDED (result_2));
-  UINT32 frame_size = 0;
   result_2 = MFCalculateImageSize (subTypeGUID,
                                    STREAM_DEV_CAM_DEFAULT_CAPTURE_SIZE_WIDTH, STREAM_DEV_CAM_DEFAULT_CAPTURE_SIZE_HEIGHT,
                                    &frame_size);
