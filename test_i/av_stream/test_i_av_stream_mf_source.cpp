@@ -182,8 +182,8 @@ DllRegisterServer ()
     RegisterObject (g_hModule,
                     CLSID_ACEStream_MediaFramework_MF_MediaSource,
 #if defined (UNICODE)
-                    ACE_TEXT_ALWAYS_WCHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_DESCRIPTION),
-                    ACE_TEXT_ALWAYS_WCHAR ("Both"));
+                    ACE_TEXT_WCHAR_TO_TCHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_DESCRIPTION),
+                    ACE_TEXT_WCHAR_TO_TCHAR ("Both"));
 #else
                     ACE_TEXT_ALWAYS_CHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_DESCRIPTION),
                     ACE_TEXT_ALWAYS_CHAR ("Both"));
@@ -300,20 +300,20 @@ CreateRegistryKey (HKEY parentKey_in,
   ACE_ASSERT (key_out);
 
   LONG result_2 =
-    RegCreateKeyEx (parentKey_in,         // parent key
-                    key_in,               // name of subkey
-                    0,                    // reserved
-                    NULL,                 // class string (can be NULL)
-                    REG_OPTION_NON_VOLATILE,
-                    KEY_ALL_ACCESS,
-                    NULL,                 // security attributes
-                    key_out,
-                    NULL);                // receives the "disposition" (is it a new or existing key)
+    RegCreateKeyExA (parentKey_in,         // parent key
+                     key_in,               // name of subkey
+                     0,                    // reserved
+                     NULL,                 // class string (can be NULL)
+                     REG_OPTION_NON_VOLATILE,
+                     KEY_ALL_ACCESS,
+                     NULL,                 // security attributes
+                     key_out,
+                     NULL);                // receives the "disposition" (is it a new or existing key)
   if (unlikely (result_2 != ERROR_SUCCESS))
   {
     result = HRESULT_FROM_WIN32 (result_2);
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to RegDeleteKeyValue(): \"%s\", aborting\n"),
+                ACE_TEXT ("failed to RegCreateKeyExA(): \"%s\", aborting\n"),
                 ACE_TEXT (Common_Error_Tools::errorToString (result).c_str ())));
     return result;
   } // end IF
@@ -349,20 +349,25 @@ RegisterByteStreamHandler (REFCLSID CLSID_in,
   HKEY subkey_p = NULL;
   std::string clsid_string = Common_OS_Tools::GUIDToString (CLSID_in);
   size_t length_i = 0;
-  result = StringCchLength (description_in,
-                            STRSAFE_MAX_CCH,
-                            &length_i);
+  result = StringCchLengthA (
+#if defined (UNICODE)
+                             ACE_TEXT_WCHAR_TO_TCHAR (description_in),
+#else
+                             description_in,
+#endif // UNICODE
+                             STRSAFE_MAX_CCH,
+                             &length_i);
   if (unlikely (FAILED (result)))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to StringCchLength(): \"%s\", aborting\n"),
+                ACE_TEXT ("failed to StringCchLengthA(): \"%s\", aborting\n"),
                 ACE_TEXT (Common_Error_Tools::errorToString (result).c_str ())));
     return result;
   } // end IF
   result =
     CreateRegistryKey (HKEY_LOCAL_MACHINE,
 #if defined (UNICODE)
-                       ACE_TEXT_ALWAYS_WCHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_ROOTKEY),
+                       ACE_TEXT_WCHAR_TO_TCHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_ROOTKEY),
 #else
                        ACE_TEXT_ALWAYS_CHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_ROOTKEY),
 #endif // UNICODE
@@ -377,7 +382,11 @@ RegisterByteStreamHandler (REFCLSID CLSID_in,
   } // end IF
   ACE_ASSERT (key_p);
   result = CreateRegistryKey (key_p,
+#if defined (UNICODE)
+                              ACE_TEXT_WCHAR_TO_TCHAR (fileExtension_in),
+#else
                               fileExtension_in,
+#endif // UNICODE
                               &subkey_p);
   if (unlikely (FAILED (result)))
   {
@@ -389,20 +398,16 @@ RegisterByteStreamHandler (REFCLSID CLSID_in,
   } // end IF
   ACE_ASSERT (subkey_p);
   result =
-    RegSetValueEx (subkey_p,
-#if defined (UNICODE)
-                   ACE_TEXT_ALWAYS_WCHAR (clsid_string.c_str ()),
-#else
-                   ACE_TEXT_ALWAYS_CHAR (clsid_string.c_str ()),
-#endif // UNICODE
-                   0,
-                   REG_SZ,
-                   reinterpret_cast<const BYTE*> (description_in),
-                   static_cast<DWORD> ((length_i + 1) * sizeof (TCHAR)));
+    RegSetValueExA (subkey_p,
+                    clsid_string.c_str (),
+                    0,
+                    REG_SZ,
+                    reinterpret_cast<const BYTE*> (description_in),
+                    static_cast<DWORD> ((length_i + 1) * sizeof (TCHAR)));
   if (unlikely (FAILED (result)))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to RegSetValueEx(%s): \"%s\", aborting\n"),
+                ACE_TEXT ("failed to RegSetValueExA(%s): \"%s\", aborting\n"),
                 fileExtension_in,
                 ACE_TEXT (Common_Error_Tools::errorToString (result).c_str ())));
     goto clean;
@@ -424,25 +429,29 @@ UnregisterByteStreamHandler (REFCLSID CLSID_in,
   NETWORK_TRACE (ACE_TEXT ("::UnregisterByteStreamHandler"));
 
   HRESULT result = S_OK;
-  TCHAR buffer_a[MAX_PATH];
+  CHAR buffer_a[MAX_PATH];
   std::string clsid_string = Common_OS_Tools::GUIDToString (CLSID_in);
   LSTATUS result_2;
 
   // create the subkey name
   result =
-    StringCchPrintf (buffer_a,
-                     sizeof (TCHAR[MAX_PATH]),
+    StringCchPrintfA (buffer_a,
+                      sizeof (CHAR[MAX_PATH]),
+//#if defined (UNICODE)
+//                     ACE_TEXT_ALWAYS_WCHAR ("%s\\%s"),
+//#else
+                      ACE_TEXT_ALWAYS_CHAR ("%s\\%s"),
+//#endif // UNICODE
+                      ACE_TEXT_ALWAYS_CHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_ROOTKEY),
 #if defined (UNICODE)
-                     ACE_TEXT_ALWAYS_WCHAR ("%s\\%s"),
+                      ACE_TEXT_WCHAR_TO_TCHAR (fileExtension_in));
 #else
-                     ACE_TEXT_ALWAYS_CHAR ("%s\\%s"),
+                      ACE_TEXT_ALWAYS_CHAR (fileExtension_in));
 #endif // UNICODE
-                     ACE_TEXT (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_ROOTKEY),
-                     fileExtension_in);
   if (unlikely (FAILED (result)))
   {
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to StringCchPrintf(): \"%s\", aborting\n"),
+                ACE_TEXT ("failed to StringCchPrintfA(): \"%s\", aborting\n"),
                 ACE_TEXT (Common_Error_Tools::errorToString (result).c_str ())));
     return result;
   } // end IF
@@ -451,18 +460,14 @@ UnregisterByteStreamHandler (REFCLSID CLSID_in,
   // Note: There might be multiple entries for this file extension, so we
   //       should not delete the entire subkey, just the entry for this CLSID
   result_2 =
-    RegDeleteKeyValue (HKEY_LOCAL_MACHINE,
-                       buffer_a,
-#if defined (UNICODE)
-                       ACE_TEXT_ALWAYS_WCHAR (clsid_string.c_str ()));
-#else
-                       ACE_TEXT_ALWAYS_CHAR (clsid_string.c_str ()));
-#endif // UNICODE
+    RegDeleteKeyValueA (HKEY_LOCAL_MACHINE,
+                        buffer_a,
+                        clsid_string.c_str ());
   if (unlikely (result_2 != ERROR_SUCCESS))
   {
     result = HRESULT_FROM_WIN32 (result_2);
     ACE_DEBUG ((LM_ERROR,
-                ACE_TEXT ("failed to RegDeleteKeyValue(): \"%s\", aborting\n"),
+                ACE_TEXT ("failed to RegDeleteKeyValueA(): \"%s\", aborting\n"),
                 ACE_TEXT (Common_Error_Tools::errorToString (result).c_str ())));
     return result;
   } // end IF
