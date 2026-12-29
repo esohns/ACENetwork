@@ -1010,6 +1010,14 @@ Test_I_AVStream_Server_MediaFoundation_UDPStream::initialize (const CONFIGURATIO
   std::string url_string = ACE_TEXT_ALWAYS_CHAR (AVSTREAM_TARGET_DEFAULT_SCHEME_HANDLER_URL);
   Test_I_Server_MediaFoundation_SessionManager_t* session_manager_p =
     Test_I_Server_MediaFoundation_SessionManager_t::SINGLETON_T::instance ();
+  bool graph_loaded = false;
+  bool COM_initialized = false;
+  IMFTopology* topology_p = NULL;
+  UINT32 item_count = 0;
+  ULONG reference_count = 0;
+  HRESULT result_2;
+  Test_I_AVStream_Server_MediaFoundation_StreamSessionData* session_data_p =
+    NULL;
 
   // sanity check(s)
   ACE_ASSERT (iterator != configuration_in.end ());
@@ -1031,17 +1039,17 @@ Test_I_AVStream_Server_MediaFoundation_UDPStream::initialize (const CONFIGURATIO
     setup_pipeline;
   reset_setup_pipeline = false;
 
-  Test_I_AVStream_Server_MediaFoundation_StreamSessionData& session_data_r =
-    const_cast<Test_I_AVStream_Server_MediaFoundation_StreamSessionData&> (session_manager_p->getR (inherited::id_));
+  session_data_p =
+    &const_cast<Test_I_AVStream_Server_MediaFoundation_StreamSessionData&> (session_manager_p->getR (inherited::id_));
   // *TODO*: remove type inferences
   //session_data_r.lock = &(inherited::sessionDataLock_);
   //inherited::state_.sessionData = &session_data_r;
   ACE_ASSERT ((*iterator).second.second->sourceFormat);
-  ACE_ASSERT (!session_data_r.sourceFormat);
+  ACE_ASSERT (!session_data_p->sourceFormat);
 
-  session_data_r.sourceFormat =
+  session_data_p->sourceFormat =
     Stream_MediaFramework_MediaFoundation_Tools::copy ((*iterator).second.second->sourceFormat);
-  if (!session_data_r.sourceFormat)
+  if (!session_data_p->sourceFormat)
   {
     ACE_DEBUG ((LM_ERROR,
                 ACE_TEXT ("%s: failed to Stream_MediaFramework_MediaFoundation_Tools::copy(), aborting\n"),
@@ -1051,15 +1059,10 @@ Test_I_AVStream_Server_MediaFoundation_UDPStream::initialize (const CONFIGURATIO
 
   // ---------------------------------------------------------------------------
 
-  bool graph_loaded = false;
-  bool COM_initialized = false;
-  IMFTopology* topology_p = NULL;
-  UINT32 item_count = 0;
-  ULONG reference_count = 0;
-  HRESULT result_2 = CoInitializeEx (NULL,
-                                     (COINIT_MULTITHREADED     |
-                                      COINIT_DISABLE_OLE1DDE   |
-                                      COINIT_SPEED_OVER_MEMORY));
+  result_2 = CoInitializeEx (NULL,
+                            (COINIT_MULTITHREADED     |
+                             COINIT_DISABLE_OLE1DDE   |
+                             COINIT_SPEED_OVER_MEMORY));
   if (FAILED (result_2))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -1077,7 +1080,7 @@ Test_I_AVStream_Server_MediaFoundation_UDPStream::initialize (const CONFIGURATIO
                                                                 (*iterator).second.second->sourceFormat,
                                                                 NULL,
                                                                 //(*iterator).second.second->window,
-                                                                session_data_r.rendererNodeId,
+                                                                session_data_p->rendererNodeId,
                                                                 topology_p))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -1089,14 +1092,12 @@ Test_I_AVStream_Server_MediaFoundation_UDPStream::initialize (const CONFIGURATIO
   ACE_ASSERT (topology_p);
   graph_loaded = true;
 
-#if defined (_DEBUG)
   ACE_DEBUG ((LM_DEBUG,
               ACE_TEXT ("%s: source format: \"%s\"\n"),
               ACE_TEXT (Stream_MediaFramework_MediaFoundation_Tools::toString ((*iterator).second.second->sourceFormat).c_str ()),
               ACE_TEXT (stream_name_string_)));
-#endif // _DEBUG
 
-#if COMMON_OS_WIN32_TARGET_PLATFORM(0x0600) // _WIN32_WINNT_VISTA
+#if COMMON_OS_WIN32_TARGET_PLATFORM (0x0600) // _WIN32_WINNT_VISTA
   if (mediaSession_)
   {
     // *TODO*: this crashes in CTopoNode::UnlinkInput ()...
@@ -1137,7 +1138,7 @@ Test_I_AVStream_Server_MediaFoundation_UDPStream::initialize (const CONFIGURATIO
     reference_count = mediaSession_->AddRef ();
     (*iterator).second.second->session = mediaSession_;
   } // end IF
-#endif // COMMON_OS_WIN32_TARGET_PLATFORM(0x0600)
+#endif // COMMON_OS_WIN32_TARGET_PLATFORM (0x0600)
   topology_p->Release (); topology_p = NULL;
 
   // ---------------------------------------------------------------------------
@@ -1159,15 +1160,16 @@ error:
   if (reset_setup_pipeline)
     const_cast<inherited::CONFIGURATION_T&> (configuration_in).configuration_->setupPipeline =
       setup_pipeline;
-  if (session_data_r.direct3DDevice)
+  if (session_data_p && session_data_p->direct3DDevice)
   {
-    session_data_r.direct3DDevice->Release (); session_data_r.direct3DDevice = NULL;
+    session_data_p->direct3DDevice->Release (); session_data_p->direct3DDevice = NULL;
   } // end IF
-  if (session_data_r.sourceFormat)
+  if (session_data_p && session_data_p->sourceFormat)
   {
-    session_data_r.sourceFormat->Release (); session_data_r.sourceFormat = NULL;
+    session_data_p->sourceFormat->Release (); session_data_p->sourceFormat = NULL;
   } // end IF
-  session_data_r.direct3DManagerResetToken = 0;
+  if (session_data_p)
+    session_data_p->direct3DManagerResetToken = 0;
 
   if (COM_initialized)
     CoUninitialize ();
