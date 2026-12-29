@@ -72,7 +72,7 @@ const struct REGPINTYPES sudMediaTypes[] =
 
 const struct REGFILTERPINS sudOutputPin =
 {
-  STREAM_LIB_DIRECTSHOW_FILTER_PIN_OUTPUT_NAME_L, // name
+  const_cast<wchar_t*> (STREAM_LIB_DIRECTSHOW_FILTER_PIN_OUTPUT_NAME_L), // name
   FALSE,                                          // rendered ?
   TRUE,                                           // output ?
   FALSE,                                          // can the filter create zero instances ?
@@ -119,7 +119,7 @@ const struct REGFILTER2 sudFilterReg =
 //};
 const struct REGFILTERPINS sudOutputPinAM =
 {
-  STREAM_LIB_DIRECTSHOW_FILTER_PIN_OUTPUT_NAME_L, // name
+  const_cast<wchar_t*> (STREAM_LIB_DIRECTSHOW_FILTER_PIN_OUTPUT_NAME_L), // name
   FALSE,                                          // rendered ?
   TRUE,                                           // output ?
   FALSE,                                          // can the filter create zero instances ?

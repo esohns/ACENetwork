@@ -59,7 +59,7 @@ RegDeleteTreeW (__in        HKEY     hKey,
 #define RegDeleteTree  RegDeleteTreeW
 #else
 #define RegDeleteTree  RegDeleteTreeA
-#endif // !UNICODE
+#endif // UNICODE
 
 //WINADVAPI
 LSTATUS
@@ -83,7 +83,7 @@ RegDeleteKeyValueW (__in      HKEY     hKey,
 #define RegDeleteKeyValue  RegDeleteKeyValueW
 #else
 #define RegDeleteKeyValue  RegDeleteKeyValueA
-#endif // !UNICODE
+#endif // UNICODE
 #endif // COMMON_OS_WIN32_TARGET_PLATFORM (0x0600)
 
 #include "ace/Log_Msg.h"
@@ -181,13 +181,8 @@ DllRegisterServer ()
   result =
     RegisterObject (g_hModule,
                     CLSID_ACEStream_MediaFramework_MF_MediaSource,
-#if defined (UNICODE)
-                    ACE_TEXT_WCHAR_TO_TCHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_DESCRIPTION),
-                    ACE_TEXT_WCHAR_TO_TCHAR ("Both"));
-#else
                     ACE_TEXT_ALWAYS_CHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_DESCRIPTION),
                     ACE_TEXT_ALWAYS_CHAR ("Both"));
-#endif // UNICODE
   if (FAILED (result))
   {
     ACE_DEBUG ((LM_ERROR,
@@ -289,7 +284,7 @@ DllGetClassObject (REFCLSID CLSID_in,
 ///////////////////////////////////////////////////////////////////////
 HRESULT
 CreateRegistryKey (HKEY parentKey_in,
-                   LPCTSTR key_in,
+                   LPCSTR key_in,
                    HKEY* key_out)
 {
   NETWORK_TRACE (ACE_TEXT ("::CreateRegistryKey"));
@@ -335,8 +330,8 @@ CreateRegistryKey (HKEY parentKey_in,
 ///////////////////////////////////////////////////////////////////////
 HRESULT
 RegisterByteStreamHandler (REFCLSID CLSID_in,
-                           const TCHAR* fileExtension_in,
-                           const TCHAR* description_in)
+                           const CHAR* fileExtension_in,
+                           const CHAR* description_in)
 {
   NETWORK_TRACE (ACE_TEXT ("::RegisterByteStreamHandler"));
 
@@ -349,12 +344,7 @@ RegisterByteStreamHandler (REFCLSID CLSID_in,
   HKEY subkey_p = NULL;
   std::string clsid_string = Common_OS_Tools::GUIDToString (CLSID_in);
   size_t length_i = 0;
-  result = StringCchLengthA (
-#if defined (UNICODE)
-                             ACE_TEXT_WCHAR_TO_TCHAR (description_in),
-#else
-                             description_in,
-#endif // UNICODE
+  result = StringCchLengthA (description_in,
                              STRSAFE_MAX_CCH,
                              &length_i);
   if (unlikely (FAILED (result)))
@@ -366,11 +356,7 @@ RegisterByteStreamHandler (REFCLSID CLSID_in,
   } // end IF
   result =
     CreateRegistryKey (HKEY_LOCAL_MACHINE,
-#if defined (UNICODE)
-                       ACE_TEXT_WCHAR_TO_TCHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_ROOTKEY),
-#else
                        ACE_TEXT_ALWAYS_CHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_ROOTKEY),
-#endif // UNICODE
                        &key_p);
   if (unlikely (FAILED (result)))
   {
@@ -382,11 +368,7 @@ RegisterByteStreamHandler (REFCLSID CLSID_in,
   } // end IF
   ACE_ASSERT (key_p);
   result = CreateRegistryKey (key_p,
-#if defined (UNICODE)
-                              ACE_TEXT_WCHAR_TO_TCHAR (fileExtension_in),
-#else
                               fileExtension_in,
-#endif // UNICODE
                               &subkey_p);
   if (unlikely (FAILED (result)))
   {
@@ -424,7 +406,7 @@ clean:
 
 HRESULT
 UnregisterByteStreamHandler (REFCLSID CLSID_in,
-                             const TCHAR* fileExtension_in)
+                             const CHAR* fileExtension_in)
 {
   NETWORK_TRACE (ACE_TEXT ("::UnregisterByteStreamHandler"));
 
@@ -437,17 +419,9 @@ UnregisterByteStreamHandler (REFCLSID CLSID_in,
   result =
     StringCchPrintfA (buffer_a,
                       sizeof (CHAR[MAX_PATH]),
-//#if defined (UNICODE)
-//                     ACE_TEXT_ALWAYS_WCHAR ("%s\\%s"),
-//#else
                       ACE_TEXT_ALWAYS_CHAR ("%s\\%s"),
-//#endif // UNICODE
                       ACE_TEXT_ALWAYS_CHAR (STREAM_LIB_MEDIAFOUNDATION_BYTESTREAMHANDLER_ROOTKEY),
-#if defined (UNICODE)
-                      ACE_TEXT_WCHAR_TO_TCHAR (fileExtension_in));
-#else
                       ACE_TEXT_ALWAYS_CHAR (fileExtension_in));
-#endif // UNICODE
   if (unlikely (FAILED (result)))
   {
     ACE_DEBUG ((LM_ERROR,
