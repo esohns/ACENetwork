@@ -1618,8 +1618,8 @@ idle_update_display_1_cb (gpointer userData_in)
       GTK_DRAWING_AREA (gtk_builder_get_object ((*iterator).second.second,
                                                 ACE_TEXT_ALWAYS_CHAR (TEST_I_UI_GTK_DRAWINGAREA_NAME)));
     ACE_ASSERT (drawing_area_p);
-    window_p = gtk_widget_get_window (GTK_WIDGET (drawing_area_p));
-
+    data_p->spectrumAnalyzerCBData.widget = GTK_WIDGET (drawing_area_p);
+    window_p = gtk_widget_get_window (data_p->spectrumAnalyzerCBData.widget);
     data_p->spectrumAnalyzerCBData.window = window_p;
   } // end IF
   if (unlikely (!window_p))
@@ -1642,25 +1642,25 @@ idle_update_display_2_cb (gpointer userData_in)
     static_cast<struct Test_I_IceCastClient_UI_CBData*> (userData_in);
   ACE_ASSERT (data_p);
   ACE_ASSERT (data_p->UIState);
-  //Common_UI_GTK_BuildersConstIterator_t iterator =
-  //  data_p->UIState->builders.find (ACE_TEXT_ALWAYS_CHAR (COMMON_UI_DEFINITION_DESCRIPTOR_MAIN));
-  //ACE_ASSERT (iterator != data_p->UIState->builders.end ());
 
-  GdkWindow* window_p = NULL;
+  static GdkWindow* window_p = NULL;
+  if (unlikely (!window_p))
+  {
 #if defined (GTKGL_SUPPORT)
-  ACE_ASSERT (!data_p->UIState->OpenGLContexts.empty ());
-  Common_UI_GTK_GLContextsIterator_t iterator_2 =
-    data_p->UIState->OpenGLContexts.begin ();
+    ACE_ASSERT (!data_p->UIState->OpenGLContexts.empty ());
+    Common_UI_GTK_GLContextsIterator_t iterator_2 =
+      data_p->UIState->OpenGLContexts.begin ();
 #if GTK_CHECK_VERSION (3,0,0)
 #if GTK_CHECK_VERSION (3,16,0)
-  window_p = gtk_widget_get_window (GTK_WIDGET ((*iterator_2).first));
+    window_p = gtk_widget_get_window (GTK_WIDGET ((*iterator_2).first));
 #else
-  window_p = gtk_widget_get_window (GTK_WIDGET (&(*iterator_2).first->darea));
+    window_p = gtk_widget_get_window (GTK_WIDGET (&(*iterator_2).first->darea));
 #endif // GTK_CHECK_VERSION (3,16,0)
 #else
-  window_p = gtk_widget_get_window (GTK_WIDGET (&(*iterator_2).first->darea));
+    window_p = gtk_widget_get_window (GTK_WIDGET (&(*iterator_2).first->darea));
 #endif // GTK_CHECK_VERSION
 #endif /* GTKGL_SUPPORT */
+  } // end IF
   if (unlikely (!window_p))
     return G_SOURCE_CONTINUE; // <-- not realized yet
 
@@ -2408,6 +2408,8 @@ void
 combobox_streams_changed_cb (GtkComboBox* comboBox_in,
                              gpointer userData_in)
 {
+  NETWORK_TRACE (ACE_TEXT ("::combobox_streams_changed_cb"));
+
   // sanity check(s)
   ACE_ASSERT (comboBox_in);
   struct Test_I_IceCastClient_UI_CBData* data_p =
@@ -3916,7 +3918,7 @@ glarea_expose_event_cb (GtkWidget* widget_in,
     ++last_frame_count_i;
 
   if (!ggla_area_make_current (GGLA_AREA (widget_in)))
-    return FALSE;
+    return TRUE; // do NOT propagate event
 
   glClear (GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -3926,7 +3928,7 @@ glarea_expose_event_cb (GtkWidget* widget_in,
 
   ggla_area_swap_buffers (GGLA_AREA (widget_in));
 
-  return TRUE;
+  return TRUE; // do NOT propagate event
 }
 #else // !GTKGLAREA_SUPPORT
 void
@@ -4014,7 +4016,7 @@ glarea_draw_cb (GtkWidget* widget_in,
 
   //gdk_gl_drawable_swap_buffers (drawable_p);
 
-  return TRUE;
+  return TRUE; // do NOT propagate event
 }
 #endif // GTKGLAREA_SUPPORT
 #endif /* GTK_CHECK_VERSION (3,16,0) */

@@ -28,7 +28,7 @@
 #include "common_ui_gtk_manager_common.h"
 #endif // GTK_SUPPORT
 
-#include "stream_macros.h"
+#include "net_macros.h"
 
 #include "test_i_connection_manager_common.h"
 
@@ -40,7 +40,7 @@ Test_I_AVStream_Server_SignalHandler_T<ConfigurationType,
                                        UDPConnectionManagerType>::Test_I_AVStream_Server_SignalHandler_T ()
  : inherited (this) // event handler handle
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_AVStream_Server_SignalHandler_T::Test_I_AVStream_Server_SignalHandler_T"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_AVStream_Server_SignalHandler_T::Test_I_AVStream_Server_SignalHandler_T"));
 
 }
 
@@ -52,7 +52,7 @@ Test_I_AVStream_Server_SignalHandler_T<ConfigurationType,
                                        TCPConnectionManagerType,
                                        UDPConnectionManagerType>::handle (const struct Common_Signal& signal_in)
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_AVStream_Server_SignalHandler_T::handle"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_AVStream_Server_SignalHandler_T::handle"));
 
   int result = -1;
   bool close_all = false;

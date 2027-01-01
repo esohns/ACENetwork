@@ -21,7 +21,7 @@
 #include "ace/Log_Msg.h"
 #include "ace/OS_Memory.h"
 
-#include "stream_macros.h"
+#include "net_macros.h"
 
 template <typename ModuleConfigurationType,
           typename ConfigurationType,
@@ -41,7 +41,7 @@ Test_I_Stream_Module_EventHandler_T<ModuleConfigurationType,
                                     UserDataType>::Test_I_Stream_Module_EventHandler_T (typename inherited::ISTREAM_T* stream_in)
  : inherited (stream_in)
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_Stream_Module_EventHandler_T::Test_I_Stream_Module_EventHandler_T"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_Stream_Module_EventHandler_T::Test_I_Stream_Module_EventHandler_T"));
 
 }
 
@@ -64,7 +64,7 @@ Test_I_Stream_Module_EventHandler_T<ModuleConfigurationType,
                                     SessionDataContainerType,
                                     UserDataType>::clone ()
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_Stream_Module_EventHandler_T::clone"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_Stream_Module_EventHandler_T::clone"));
 
   // initialize return value(s)
   ACE_Task<ACE_MT_SYNCH,

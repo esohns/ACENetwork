@@ -25,7 +25,7 @@
 #include "ace/Guard_T.h"
 #include "ace/Synch_Traits.h"
 
-#include "stream_macros.h"
+#include "net_macros.h"
 
 #if defined (GTK_SUPPORT)
 #include "test_i_gtk_callbacks.h"
@@ -44,7 +44,7 @@ Test_I_Server_EventHandler_T<SessionDataType,
  : CBData_ (CBData_in)
  , sessionData_ (NULL)
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::Test_I_Server_EventHandler_T"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::Test_I_Server_EventHandler_T"));
 
 }
 
@@ -61,7 +61,7 @@ Test_I_Server_EventHandler_T<SessionDataType,
                              CallbackDataType>::start (Stream_SessionId_t sessionId_in,
                                                        const SessionDataType& sessionData_in)
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::start"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::start"));
 
   ACE_UNUSED_ARG (sessionId_in);
 
@@ -107,7 +107,7 @@ Test_I_Server_EventHandler_T<SessionDataType,
                              SessionMessageType,
                              CallbackDataType>::end (Stream_SessionId_t sessionId_in)
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::end"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::end"));
 
   ACE_UNUSED_ARG (sessionId_in);
 
@@ -153,7 +153,7 @@ Test_I_Server_EventHandler_T<SessionDataType,
                              CallbackDataType>::notify (Stream_SessionId_t sessionId_in,
                                                         const MessageType& message_in)
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::notify"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::notify"));
 
   ACE_UNUSED_ARG (sessionId_in);
 
@@ -205,7 +205,7 @@ Test_I_Server_EventHandler_T<SessionDataType,
                              CallbackDataType>::notify (Stream_SessionId_t sessionId_in,
                                                         const SessionMessageType& sessionMessage_in)
 {
-  STREAM_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::notify"));
+  NETWORK_TRACE (ACE_TEXT ("Test_I_Server_EventHandler_T::notify"));
 
   ACE_UNUSED_ARG (sessionId_in);
 

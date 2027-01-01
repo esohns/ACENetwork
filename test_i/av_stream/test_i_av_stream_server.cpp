@@ -72,7 +72,6 @@
 #include "ACEStream_config.h"
 #endif // HAVE_CONFIG_H
 #include "stream_allocatorheap.h"
-#include "stream_macros.h"
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
 #include "stream_dev_directshow_tools.h"
@@ -84,6 +83,9 @@
 #if defined (HAVE_CONFIG_H)
 #include "ACENetwork_config.h"
 #endif // HAVE_CONFIG_H
+
+#include "net_macros.h"
+
 #include "test_i_common.h"
 #include "test_i_defines.h"
 
@@ -108,7 +110,7 @@ const char stream_name_string_3[] =
 void
 do_printUsage (const std::string& programName_in)
 {
-  STREAM_TRACE (ACE_TEXT ("::do_printUsage"));
+  NETWORK_TRACE (ACE_TEXT ("::do_printUsage"));
 
   // enable verbatim boolean output
   std::cout.setf (std::ios::boolalpha);
@@ -221,7 +223,7 @@ do_processArguments (int argc_in,
                      bool& printVersionAndExit_out,
                      unsigned int& numberOfDispatchThreads_out)
 {
-  STREAM_TRACE (ACE_TEXT ("::do_processArguments"));
+  NETWORK_TRACE (ACE_TEXT ("::do_processArguments"));
 
   std::string configuration_path =
     Common_File_Tools::getConfigurationDataDirectory (ACE_TEXT_ALWAYS_CHAR (ACENetwork_PACKAGE_NAME),
@@ -411,7 +413,7 @@ do_initializeSignals (bool allowUserRuntimeConnect_in,
                       ACE_Sig_Set& signals_out,
                       ACE_Sig_Set& ignoredSignals_out)
 {
-  STREAM_TRACE (ACE_TEXT ("::do_initializeSignals"));
+  NETWORK_TRACE (ACE_TEXT ("::do_initializeSignals"));
 
   int result = -1;
 
@@ -484,7 +486,7 @@ do_initialize_directshow (struct _AMMediaType& sourceAudioMediaType_inout,
                           struct _AMMediaType& sourceVideoMediaType_inout,
                           struct _AMMediaType& outputVideoMediaType_inout)
 {
-  STREAM_TRACE (ACE_TEXT ("::do_initialize_directshow"));
+  NETWORK_TRACE (ACE_TEXT ("::do_initialize_directshow"));
 
   HRESULT result = E_FAIL;
   struct _AMMediaType* media_type_p = NULL;
@@ -614,7 +616,7 @@ bool
 do_initialize_mediafoundation (IMFMediaType*& sourceMediaType_out,
                                IMFMediaType*& outputMediaType_out)
 {
-  STREAM_TRACE (ACE_TEXT ("::do_initialize_mediafoundation"));
+  NETWORK_TRACE (ACE_TEXT ("::do_initialize_mediafoundation"));
 
   HRESULT result = E_FAIL;
 
@@ -750,7 +752,7 @@ error:
 void
 do_finalize_directshow (struct Test_I_AVStream_Server_DirectShow_UI_CBData& CBData_in)
 {
-  STREAM_TRACE (ACE_TEXT ("::do_finalize_directshow"));
+  NETWORK_TRACE (ACE_TEXT ("::do_finalize_directshow"));
 
   Test_I_AVStream_Server_DirectShow_StreamConfiguration_t::ITERATOR_T iterator =
     CBData_in.configuration->streamConfiguration.find (ACE_TEXT_ALWAYS_CHAR (""));
@@ -765,7 +767,7 @@ do_finalize_directshow (struct Test_I_AVStream_Server_DirectShow_UI_CBData& CBDa
 void
 do_finalize_mediafoundation (struct Test_I_AVStream_Server_MediaFoundation_UI_CBData& CBData_in)
 {
-  STREAM_TRACE (ACE_TEXT ("::do_finalize_mediafoundation"));
+  NETWORK_TRACE (ACE_TEXT ("::do_finalize_mediafoundation"));
 
   Test_I_AVStream_Server_MediaFoundation_StreamConfiguration_t::ITERATOR_T iterator =
     CBData_in.configuration->streamConfiguration.find (ACE_TEXT_ALWAYS_CHAR (""));
@@ -823,7 +825,7 @@ do_work (unsigned int maximumNumberOfConnections_in,
          Test_I_AVStream_Server_SignalHandler_t& signalHandler_in)
 #endif // ACE_WIN32 || ACE_WIN64
 {
-  STREAM_TRACE (ACE_TEXT ("::do_work"));
+  NETWORK_TRACE (ACE_TEXT ("::do_work"));
 
   int result = -1;
 
@@ -2511,7 +2513,7 @@ int
 ACE_TMAIN (int argc_in,
            ACE_TCHAR* argv_in[])
 {
-  STREAM_TRACE (ACE_TEXT ("::main"));
+  NETWORK_TRACE (ACE_TEXT ("::main"));
 
 #if defined (ACE_WIN32) || defined (ACE_WIN64)
   int result = -1;
